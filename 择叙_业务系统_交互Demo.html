@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>择叙 ZEXU · 业务系统交互 Demo</title>
+<style>
+  :root{--cream:#F7F4EF;--ink:#2D2A26;--sub:#8A857D;--accent:#4A7CFF;--mint:#6FCFB0;--peach:#FFB37B;--blush:#F09AA8;--sand:#E9E2D6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--cream);color:var(--ink);font-family:-apple-system,'Noto Sans SC',sans-serif;-webkit-font-smoothing:antialiased}
+  header.top{max-width:1280px;margin:0 auto;padding:22px 20px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+  .tagline{font-size:12px;color:var(--sub);margin-top:6px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;background:rgba(74,124,255,.12);color:var(--accent);font-weight:600;margin-right:6px}
+  .pill.gray{background:rgba(45,42,38,.06);color:var(--sub);font-weight:500}
+  main.work{max-width:1280px;margin:14px auto 40px;padding:0 20px;display:grid;grid-template-columns:230px 390px 1fr;gap:20px;align-items:start}
+  .card{background:rgba(255,255,255,.62);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8);border-radius:20px;box-shadow:0 8px 28px rgba(45,42,38,.07);transition:transform .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(45,42,38,.12)}
+  /* 左导航 */
+  aside#nav{padding:14px;max-height:80vh;overflow:auto}
+  .nav-label{font-size:10px;letter-spacing:.14em;color:#B4AEA4;padding:10px 8px 3px}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;font-size:13px;color:var(--sub);cursor:pointer;transition:.15s}
+  .nav-item:hover{background:rgba(255,255,255,.75);color:var(--ink)}
+  .nav-item.on{background:rgba(74,124,255,.13);color:var(--accent);font-weight:600}
+  .nav-item svg{width:15px;height:15px;flex:none}
+  /* 手机外框 */
+  .phone{width:390px;height:844px;border-radius:46px;background:#1E1C1A;padding:12px;box-shadow:0 24px 60px rgba(45,42,38,.25);position:relative;overflow:hidden;margin:0 auto}
+  .screen-host{width:100%;height:100%;border-radius:36px;background:var(--cream);overflow:hidden;position:relative}
+  .screen{display:none;height:100%;overflow-y:auto;padding:18px 16px 96px;position:relative}
+  .screen.active{display:block;animation:fade .28s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  /* 通用小组件 */
+  .g{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(45,42,38,.05)}
+  .g-flat{background:rgba(255,255,255,.45);border-radius:14px;padding:12px;margin-bottom:10px}
+  .h1s{font-size:19px;font-weight:700;margin-bottom:4px}
+  .h2s{font-size:14px;font-weight:700}
+  .sm{font-size:12px;color:var(--sub);line-height:1.55}
+  .xs{font-size:11px;color:var(--sub)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;cursor:pointer;font-size:13px;font-weight:600;border-radius:14px;padding:11px 16px;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(74,124,255,.3);transition:.15s}
+  .btn:active{transform:scale(.96)}
+  .btn.ghost{background:rgba(255,255,255,.7);color:var(--ink);box-shadow:none;border:1px solid rgba(45,42,38,.08)}
+  .btn.mini{padding:7px 12px;font-size:12px;border-radius:11px}
+  .btn.dim{background:rgba(45,42,38,.16);color:var(--sub);box-shadow:none;cursor:not-allowed}
+  .chip{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);cursor:pointer;margin:0 5px 6px 0;transition:.15s}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:7px;font-size:10.5px;font-weight:600}
+  .tag.b{background:rgba(74,124,255,.13);color:var(--accent)}
+  .tag.m{background:rgba(111,207,176,.16);color:#2E9E7C}
+  .tag.p{background:rgba(255,179,123,.2);color:#C77A2E}
+  .tag.r{background:rgba(240,154,168,.2);color:#C25A6E}
+  .tag.gr{background:rgba(45,42,38,.07);color:var(--sub)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mt6{margin-top:6px}.mt10{margin-top:10px}
+  .hr{height:1px;background:rgba(45,42,38,.08);margin:10px 0}
+  .backbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .icb{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer;flex:none}
+  .icb svg{width:17px;height:17px;color:var(--ink)}
+  .bar{height:7px;border-radius:99px;background:rgba(45,42,38,.08);overflow:hidden;margin-top:5px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7B9EFF);border-radius:99px}
+  .tl{position:relative;padding-left:18px}
+  .tl::before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:2px;background:rgba(74,124,255,.2)}
+  .tl .node{position:relative;margin-bottom:9px}
+  .tl .node::before{content:'';position:absolute;left:-18px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid var(--accent)}
+  /* 底部 Tab */
+  .tabbar{position:absolute;left:12px;right:12px;bottom:10px;height:64px;border-radius:24px;background:rgba(255,255,255,.85);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 -4px 24px rgba(45,42,38,.1);display:flex;align-items:center;justify-content:space-around;padding:0 6px;z-index:30}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:10px;color:var(--sub);padding:4px 10px;border-radius:12px;transition:.15s}
+  .tab svg{width:20px;height:20px}
+  .tab.on{color:var(--accent);font-weight:700;background:rgba(74,124,255,.1)}
+  .tab.center{margin-top:-26px}
+  .tab.center .orb{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7B9EFF);display:grid;place-items:center;box-shadow:0 8px 20px rgba(74,124,255,.45);animation:breathe 3s ease-in-out infinite}
+  .tab.center .orb svg{width:22px;height:22px;color:#fff}
+  @keyframes breathe{0%,100%{box-shadow:0 8px 20px rgba(74,124,255,.35)}50%{box-shadow:0 8px 32px rgba(74,124,255,.6)}}
+  /* 浮层（absolute，留在手机框内） */
+  .ovl{position:absolute;inset:0;z-index:60;display:none}
+  .ovl.open{display:block}
+  .ovl .bd{position:absolute;inset:0;background:rgba(30,28,26,.4);backdrop-filter:blur(3px)}
+  .ovl .panel{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;border-radius:22px;padding:18px;animation:up .25s ease-out}
+  @keyframes up{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+  .ovl.center .panel{left:26px;right:26px;bottom:auto;top:50%;transform:translateY(-50%);animation:pop .2s ease-out}
+  @keyframes pop{from{transform:translateY(calc(-50% + 14px)) scale(.97);opacity:0}to{transform:translateY(-50%);opacity:1}}
+  #toast{position:absolute;left:50%;top:66px;transform:translateX(-50%);background:rgba(30,28,26,.88);color:#fff;font-size:12.5px;padding:9px 16px;border-radius:99px;z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:85%;text-align:center}
+  .draw{stroke-dasharray:800;stroke-dashoffset:800;animation:draw 1.6s ease-out forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .stat{text-align:center;background:rgba(255,255,255,.5);border-radius:13px;padding:10px 4px}
+  .stat b{font-size:17px}
+  .stat p{font-size:10.5px;color:var(--sub)}
+  /* 右侧说明 */
+  #spec{padding:18px;max-height:80vh;overflow:auto}
+  .spec-item{display:flex;gap:9px;margin-bottom:9px}
+  .spec-item i{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
+  .spec-item p{font-size:12.5px}
+  .spec-item span{color:var(--sub);font-size:11.5px}
+  @media(max-width:1100px){main.work{grid-template-columns:1fr;max-width:430px}aside#nav,#spec{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="mt6"><span class="pill">综合业务系统 Demo</span><span class="pill gray">一套引擎 · 双轮驱动</span><span class="pill gray">本地演示 · 模拟数据</span></div>
+    <h1 style="font-size:24px;font-weight:700;margin-top:8px">择叙 ZEXU · 业务系统交互 Demo</h1>
+    <p class="tagline">读者端 · 创作端 · 引擎中枢 · B端交付 · 监管台 · 数据驾驶舱 —— 一条链路点到底</p>
+  </div>
+</header>
+
+<main class="work">
+  <!-- ① 导航树 -->
+  <aside id="nav" class="card">
+    <div class="nav-label">读者端 · ToC</div>
+    <div data-nav="s-home" class="nav-item" onclick="navGo('s-home')"><svg><use href="#i-home"/></svg>阅读首页</div>
+    <div data-nav="s-story" class="nav-item" onclick="navGo('s-story')"><svg><use href="#i-book"/></svg>故事详情</div>
+    <div data-nav="s-reader" class="nav-item" onclick="navGo('s-reader')"><svg><use href="#i-play"/></svg>互动阅读器</div>
+    <div data-nav="s-ending" class="nav-item" onclick="navGo('s-ending')"><svg><use href="#i-flag"/></svg>结局与选择史</div>
+    <div class="nav-label">创作端 · 作者</div>
+    <div data-nav="s-author" class="nav-item" onclick="navGo('s-author')"><svg><use href="#i-feather"/></svg>创作工作台</div>
+    <div data-nav="s-nodes" class="nav-item" onclick="navGo('s-nodes')"><svg><use href="#i-branch"/></svg>剧情节点编辑</div>
+    <div class="nav-label">引擎中枢</div>
+    <div data-nav="s-engine" class="nav-item" onclick="navGo('s-engine')"><svg><use href="#i-ai"/></svg>引擎总览与监控</div>
+    <div class="nav-label">B端交付系统</div>
+    <div data-nav="s-delivery" class="nav-item" onclick="navGo('s-delivery')"><svg><use href="#i-board"/></svg>交付总览</div>
+    <div data-nav="s-feedback" class="nav-item" onclick="navGo('s-feedback')"><svg><use href="#i-doc"/></svg>测试反馈看板</div>
+    <div data-nav="s-accept" class="nav-item" onclick="navGo('s-accept')"><svg><use href="#i-check"/></svg>路线复测与签收</div>
+    <div class="nav-label">监管台 · 合规</div>
+    <div data-nav="s-admin" class="nav-item" onclick="navGo('s-admin')"><svg><use href="#i-shield"/></svg>本地监管后台</div>
+    <div class="nav-label">数据中台</div>
+    <div data-nav="s-cockpit" class="nav-item" onclick="navGo('s-cockpit')"><svg><use href="#i-chart"/></svg>经营驾驶舱</div>
+    <div class="hr"></div>
+    <p class="xs" style="padding:0 8px;line-height:1.6">主链路：读者选择 → 代价系统 → 结局回溯 → 试读发现缺陷 F03 → 修正 N04 → 升版复测 → 签收 → 数据沉淀</p>
+  </aside>
+
+  <!-- ② 手机外框 -->
+  <div class="phone">
+    <div class="screen-host" id="screenHost">
+
+      <!-- ===== 首页 ===== -->
+      <section class="screen" id="s-home">
+        <div class="row mt6">
+          <div><div class="h2s">晚上好，小叙</div><p class="xs">今晚适合读一个短篇 · 连续阅读 6 天</p></div>
+          <div class="icb" onclick="toast('消息中心（演示）')"><svg><use href="#i-bell"/></svg></div>
+        </div>
+        <div class="g mt10" onclick="go('s-story')" style="cursor:pointer;background:linear-gradient(120deg,#DCE9FF,#F3E8FF)">
+          <span class="tag b">今日一叙</span>
+          <div class="h1s mt6">旧图书馆的最后一封信</div>
+          <p class="sm">校园悬疑 · 双路线 · 状态引擎驱动。世界有记忆，选择有重量。</p>
+          <button class="btn mini mt10" onclick="event.stopPropagation();startRead('V1.1')">立即开读</button>
+        </div>
+        <div class="mt10">
+          <span class="chip on" onclick="pickCat(this)">全部</span><span class="chip" onclick="pickCat(this)">悬疑</span><span class="chip" onclick="pickCat(this)">情感</span><span class="chip" onclick="pickCat(this)">文旅</span><span class="chip" onclick="pickCat(this)">教育</span>
+        </div>
+        <div class="g" onclick="go('s-story')" style="cursor:pointer"><div class="row"><b class="h2s">雨夜试读</b><span class="tag gr">9.2 分</span></div><p class="sm">悬疑 · 一场暴雨里的三个版本</p></div>
+        <div class="g" onclick="toast('《第三十一声》：演示占位')" style="cursor:pointer"><div class="row"><b class="h2s">第三十一声</b><span class="tag gr">8.8 分</span></div><p class="sm">都市奇幻 · 以声音纪念告别</p></div>
+      </section>
+
+      <!-- ===== 故事详情 ===== -->
+      <section class="screen" id="s-story">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>故事详情</b></div>
+        <div class="g" style="background:linear-gradient(135deg,#DCE9FF,#F3E8FF)">
+          <div class="h1s">旧图书馆的最后一封信</div>
+          <p class="sm">闭馆倒计时第三天，你在还书箱里发现一封没有署名的信。要赶在闭馆前送出它，你只来得及做一件事。</p>
+          <div class="mt6"><span class="tag b">状态引擎</span> <span class="tag m">文风一致</span> <span class="tag p">选择有重量</span></div>
+        </div>
+        <div class="g">
+          <div class="row"><b class="h2s">两条路线</b><span class="xs">由图数据库校验进入条件</span></div>
+          <p class="sm mt6">A · 向值班员借钥匙 → 持钥匙到达 17 号柜前<br/>B · 翻旧借阅册 → 知收信人但无钥匙</p>
+        </div>
+        <button class="btn" style="width:100%" onclick="startRead('V1.1')">开始阅读（当前版本 V1.1）</button>
+        <div class="mt10"><button class="btn ghost mini" onclick="startRead('V1.0')">体验 V1.0 缺陷版</button></div>
+      </section>
+
+      <!-- ===== 互动阅读器 ===== -->
+      <section class="screen" id="s-reader">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>互动阅读</b>
+          <span id="rdVer" class="tag b" style="margin-left:auto">V1.1</span>
+          <div class="icb" onclick="startRead(state.story?state.story.version:'V1.1')"><svg><use href="#i-refresh"/></svg></div>
+        </div>
+        <div id="rdStatus"></div>
+        <div id="rdBody"></div>
+      </section>
+
+      <!-- ===== 结局与选择史 ===== -->
+      <section class="screen" id="s-ending">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>结局与选择史</b></div>
+        <div id="endBody"></div>
+      </section>
+
+      <!-- ===== 创作工作台 ===== -->
+      <section class="screen" id="s-author">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>创作工作台</b></div>
+        <div class="g"><div class="row"><b class="h2s">旧图书馆的最后一封信</b><span id="auVer" class="tag b">V1.0</span></div>
+          <div class="grid2 mt10">
+            <div class="stat"><b>72%</b><p>完读率</p></div>
+            <div class="stat"><b>1,284</b><p>读者数</p></div>
+          </div>
+          <p class="xs mt10">读者选择分布</p>
+          <div class="bar"><i style="width:58%"></i></div><p class="xs mt6">A 借钥匙 58% · B 查借阅卡 42%</p>
+        </div>
+        <div class="g" onclick="go('s-nodes')" style="cursor:pointer"><div class="row"><b class="h2s">剧情节点编辑</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">维护进入条件 / 状态变化 / 跳转规则</p></div>
+        <div class="g" onclick="toast('风格 DNA：一致性评分 92（演示）')" style="cursor:pointer"><div class="row"><b class="h2s">风格 DNA</b><span class="tag m">一致 92</span></div><p class="sm">文风参数滑杆，保证多版本文风统一</p></div>
+        <div class="g" onclick="toast('代价系统：选择 → 状态 → 后果（见节点表）')" style="cursor:pointer"><div class="row"><b class="h2s">代价系统</b><span class="tag p">选择有重量</span></div><p class="sm">每个选择都记录代价与后果，48.6% 问卷用户想要「选择史」</p></div>
+        <div class="g" onclick="navGo('s-admin')" style="cursor:pointer"><div class="row"><b class="h2s">投稿监管台</b><span class="tag gr">导出投稿 JSON</span></div><p class="sm">导出后在监管后台导入，进入待审核队列</p></div>
+      </section>
+
+      <!-- ===== 剧情节点编辑 ===== -->
+      <section class="screen" id="s-nodes">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>剧情节点 · ZX-01</b></div>
+        <div id="nodeList"></div>
+      </section>
+
+      <!-- ===== 引擎总览与监控 ===== -->
+      <section class="screen" id="s-engine">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>引擎中枢</b></div>
+        <div class="g"><div class="row"><b class="h2s">引擎健康度</b><span class="tag m">98.2</span></div>
+          <svg viewBox="0 0 320 90" style="width:100%;margin-top:8px">
+            <polyline class="draw" points="0,70 40,62 80,66 120,48 160,52 200,36 240,40 280,26 320,20" fill="none" stroke="#4A7CFF" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div class="grid2 mt6">
+            <div class="stat"><b>12.4万</b><p>今日 API 调用</p></div>
+            <div class="stat"><b>1.8s</b><p>单次生成响应</p></div>
+          </div>
+        </div>
+        <div class="g"><b class="h2s">三大核心能力</b>
+          <p class="sm mt6">· 状态引擎 —— 世界有记忆：角色状态快照 + 事件时间线持久化<br/>· 风格 DNA —— 文风一致：微调参数与一致性评分监控<br/>· 代价系统 —— 选择有重量：图结构表达分支与后果</p>
+        </div>
+        <div class="g"><b class="h2s">GPU 算力池</b>
+          <div class="bar mt6"><i style="width:76%"></i></div>
+          <p class="xs mt6">当前利用率 76% · 高峰弹性扩容 +2 实例 · 单次推理成本 ¥0.042</p>
+          <button class="btn ghost mini mt10" onclick="toast('已触发弹性扩容 +2 GPU 实例（演示）')">模拟高峰扩容</button>
+        </div>
+        <div class="g"><b class="h2s">API 网关 · 双线复用</b>
+          <p class="sm mt6">ToB 交付与 ToC 平台经统一网关调用同一引擎 —— 一套引擎、双轮驱动。</p>
+        </div>
+      </section>
+
+      <!-- ===== 交付总览 ===== -->
+      <section class="screen" id="s-delivery">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>交付总览 · B 端</b></div>
+        <div class="grid2">
+          <div class="stat"><b id="dSt1">2</b><p>测试中</p></div>
+          <div class="stat"><b id="dSt2">2</b><p>修改中</p></div>
+          <div class="stat"><b id="dSt3">0</b><p>待复测</p></div>
+          <div class="stat"><b id="dSt4">12</b><p>已完成</p></div>
+        </div>
+        <div class="g mt10" onclick="go('s-nodes')" style="cursor:pointer">
+          <div class="row"><b class="h2s">ZX-01 旧图书馆的最后一封信</b><span id="dTag" class="tag b">测试中</span></div>
+          <p class="sm mt6">需求方：校友会读书节筹备组 · 版本 <b id="dVer">V1.0</b> · 高优先级未关闭 <b id="dHi">0</b></p>
+          <p class="xs mt6">交付条件：两条路线均通过，且无未关闭的高优先级反馈</p>
+        </div>
+        <div class="g" onclick="navGo('s-feedback')" style="cursor:pointer"><div class="row"><b class="h2s">测试反馈看板</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">待处理 / 处理中 / 待复测 / 已关闭 四栏流转</p></div>
+        <div class="g" onclick="navGo('s-accept')" style="cursor:pointer"><div class="row"><b class="h2s">路线复测与签收</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">负责人据此判断能否签收交付</p></div>
+        <div class="g" onclick="navGo('s-cockpit')" style="cursor:pointer"><div class="row"><b class="h2s">经营驾驶舱</b><span class="tag gr">数据中台</span></div><p class="sm">交付沉淀数据，反哺定价与内容决策</p></div>
+      </section>
+
+      <!-- ===== 反馈看板 ===== -->
+      <section class="screen" id="s-feedback">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>测试反馈 · ZX-01</b></div>
+        <div id="fbList"></div>
+        <button class="btn ghost" style="width:100%" onclick="toast('反馈表单（演示）：填节点/版本/类型/复现说明后提交')">＋ 提交新反馈</button>
+      </section>
+
+      <!-- ===== 路线复测与签收 ===== -->
+      <section class="screen" id="s-accept">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>路线复测与签收</b></div>
+        <div id="accBody"></div>
+      </section>
+
+      <!-- ===== 监管台 ===== -->
+      <section class="screen" id="s-admin">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>本地监管后台</b></div>
+        <div id="admBody"></div>
+        <p class="xs" style="text-align:center">对应真实本地服务 127.0.0.1:8766/admin · 仅本机访问 · SQLite 存储 · 会话 8 小时</p>
+      </section>
+
+      <!-- ===== 经营驾驶舱 ===== -->
+      <section class="screen" id="s-cockpit">
+        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>经营驾驶舱</b></div>
+        <div class="g"><div class="row"><b class="h2s">双线营收（万元）</b><span class="tag m">第二阶段 · C 端接力</span></div>
+          <svg viewBox="0 0 320 110" style="width:100%;margin-top:8px">
+            <polyline class="draw" points="0,88 45,80 90,72 135,62 180,52 225,44 270,34 320,24" fill="none" stroke="#4A7CFF" stroke-width="2.5"/>
+            <polyline class="draw" points="0,102 45,100 90,94 135,88 180,78 225,72 270,62 320,52" fill="none" stroke="#FFB37B" stroke-width="2.5" stroke-dasharray="6 5"/>
+          </svg>
+          <p class="xs mt6">实线 ToB 交付收入 · 虚线 ToC 订阅收入（先 B 后 C）</p>
+        </div>
+        <div class="grid2">
+          <div class="stat"><b>¥48.6万</b><p>ToB 累计收入</p></div>
+          <div class="stat"><b>¥12.3万</b><p>ToC 订阅收入</p></div>
+          <div class="stat"><b>100%</b><p>引擎复用率</p></div>
+          <div class="stat"><b>8.4%</b><p>ToC 付费率</p></div>
+        </div>
+        <div class="g mt10"><b class="h2s">ToB 项目明细</b>
+          <div class="hr"></div>
+          <p class="sm">文旅景区《青山渡》定制 —— ¥18.0万 · 已交付<br/>教育局《课本里的路》—— ¥12.6万 · 交付中<br/>ZX-01 校友会读书节 —— ¥6.8万 · 演示项目<br/>品牌委托 ×2 —— ¥11.2万 · 进行中</p>
+        </div>
+        <div class="g"><b class="h2s">单位经济模型</b>
+          <p class="sm mt6">单次推理成本 ¥0.042 · 缓存复用率 37% · 弹性 GPU 扩缩容控制成本。数据沉淀 → 用户画像 → 反哺定价与推荐。</p>
+        </div>
+      </section>
+
+      <!-- 底部 Tab -->
+      <nav class="tabbar" id="tabbar"></nav>
+
+      <!-- 浮层：modal / sheet / toast（全部在手机框内，absolute） -->
+      <div class="ovl center" id="modal"><div class="bd" onclick="closeOvl('modal')"></div>
+        <div class="panel"><b id="mTitle" style="font-size:15px"></b><p id="mBody" class="sm mt6" style="white-space:pre-line"></p>
+        <div class="row mt10"><button class="btn ghost mini" onclick="closeOvl('modal')">关闭</button><button class="btn mini" id="mOk">确定</button></div></div>
+      </div>
+      <div class="ovl" id="sheet"><div class="bd" onclick="closeOvl('sheet')"></div>
+        <div class="panel"><b id="shTitle" style="font-size:15px"></b><div id="shBody" class="mt10"></div></div>
+      </div>
+      <div id="toast"></div>
+
+    </div>
+  </div>
+
+  <!-- ③ 需求映射面板 -->
+  <div id="spec" class="card">
+    <p class="xs" style="letter-spacing:.14em">当前界面</p>
+    <h2 id="spTitle" style="font-size:18px;font-weight:700;margin:4px 0">阅读首页</h2>
+    <p class="xs" id="spRef">材料来源</p>
+    <div class="hr"></div>
+    <div id="spBody"></div>
+    <div class="hr"></div>
+    <p class="xs" style="letter-spacing:.14em;margin-bottom:8px">业务主线说明</p>
+    <p class="sm">C 端读者做选择，代价系统记录状态；B 端交付团队据此维护节点、登记反馈、修复升版、复测签收；监管台管内容合规与账号；驾驶舱汇聚双线数据。</p>
+  </div>
+</main>
+
+<!-- 图标库 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.4 12 3.3l8.8 7.1"/><path d="M5.4 9.2V20.5h13.2V9.2"/><path d="M9.8 20.5v-5.6h4.4v5.6"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8 15.5 12 10 15.2V8.8Z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></symbol>
+<symbol id="i-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 5-12 11l-3 6 6-3c6-1 11-6 11-12V4h-2Z"/><path d="M9 15l6-6"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6M6 12h9.8"/></symbol>
+<symbol id="i-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 13.7 8l4.8 1.7L13.7 11.4 12 16.2l-1.7-4.8L5.5 9.7 10.3 8 12 3.2Z"/><path d="M18.6 15.4l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M9.5 10v10"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 3.4h7.4l5 5v12.2H6.4V3.4Z"/><path d="M13.6 3.4v5.2h5.2M9.4 13h6M9.4 16.6h4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.3 2.5 2.5 4.7-5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 19 6v5.5c0 4.6-3 7.6-7 9.1-4-1.5-7-4.5-7-9.1V6l7-2.6Z"/><path d="m9.2 12 2 2 3.6-4"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 14 4-4 3 3 5-6"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 9.4a5.6 5.6 0 1 1 11.2 0c0 4.4 1.9 5.6 1.9 5.6H4.5s1.9-1.2 1.9-5.6Z"/><path d="M10.1 19a2.2 2.2 0 0 0 3.8 0"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.6V8h-4.4"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="4.2"/><path d="m11 11 8 8M16.5 16.5 14.5 18.5M19 19l-1.8 1.8"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 21 19H3L12 4Z"/><path d="M12 10v4M12 16.6v.4"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 4 11l6 2.5L12.5 20 20 4Z"/><path d="m10 13.5 10-9.5"/></symbol>
+</defs></svg>
+
+<script>
+/* ============ 数据 ============ */
+const TABS=[
+ {id:'s-home',label:'阅读',icon:'i-home'},
+ {id:'s-author',label:'创作',icon:'i-feather'},
+ {id:'s-engine',label:'引擎',icon:'i-ai',center:true},
+ {id:'s-delivery',label:'交付',icon:'i-board'},
+ {id:'s-admin',label:'监管',icon:'i-shield'}
+];
+const SPEC={
+ 's-home':{title:'阅读首页',ref:'week3 商业模式 · ToC 阅读平台',items:[['顶部','问候+消息入口','消息点击有反馈'],['今日一叙','推荐卡→故事详情','主推《旧图书馆的最后一封信》'],['分类 chips','切换','演示反馈'],['热门列表','→详情页','每项均有去处']]},
+ 's-story':{title:'故事详情',ref:'week8 方案 §七 核心业务流程',items:[['简介','世界观+三承诺','状态引擎/风格DNA/代价系统'],['路线说明','A 借钥匙 / B 查借阅卡','进入条件由引擎校验'],['开读','→互动阅读器','默认 V1.1，可切 V1.0 缺陷版']]},
+ 's-reader':{title:'互动阅读器',ref:'演示案例 03剧情节点.csv',items:[['状态栏','钥匙/收信人/倒计时','随选择实时更新'],['场景 N01-N04','正文+选择','选择后状态变化、跳转'],['V1.0 缺陷','无钥匙也能进 E01','现场复现 F03 问题']]},
+ 's-ending':{title:'结局与选择史',ref:'week8 方案 §五 数据层',items:[['结局校验','E01 需持钥匙；E02 需知收信人','违规时标红异常'],['选择史','时间线回溯','48.6% 问卷用户想要'],['动作','重读/换版本','闭环']]},
+ 's-author':{title:'创作工作台',ref:'week3 商业模式 · 作者生态',items:[['作品卡','版本/完读率/选择分布','数据反哺创作'],['三大编辑入口','节点/风格DNA/代价系统','→对应页面'],['投稿','导出 JSON → 监管台','内容合规链路']]},
+ 's-nodes':{title:'剧情节点编辑',ref:'演示案例 03剧情节点.csv · 复盘改进1',items:[['节点表','N01-N04/E01-E02','进入条件+跳转规则'],['N04 缺陷','V1.0：来自 N02/N03 均进 E01','B 路线无钥匙违规'],['修正','→ 跳转规则改 V1.1','项目升版、F03 待复测']]},
+ 's-engine':{title:'引擎总览与监控',ref:'week8 方案 §三 计算层',items:[['健康度折线','调用/响应指标','GPU 算力池 76%'],['三大能力','状态引擎/风格DNA/代价系统','产品承诺的底座'],['API 网关','ToB/ToC 统一入口','一套引擎、双轮驱动']]},
+ 's-delivery':{title:'交付总览',ref:'演示案例 02故事项目.csv',items:[['阶段统计','测试中/修改中/待复测/已完成','随项目状态联动'],['项目卡 ZX-01','版本/高优未关闭/交付条件','→节点·反馈·签收'],['驾驶舱入口','交付数据沉淀中台','先 B 后 C']]},
+ 's-feedback':{title:'测试反馈看板',ref:'演示案例 04测试反馈.csv',items:[['F01/F02','已关闭','历史记录'],['F03','高优先级·逻辑错误','指派→修复→待复测→关闭'],['F04','中优先级·错别字','不阻断交付（改进点1）']]},
+ 's-accept':{title:'路线复测与签收',ref:'择叙Demo复盘 §一 演练节点',items:[['用例 A/B','运行复测','V1.1 需两条均过'],['评分','75.5→58→93→98','条件驱动的演示口径'],['签收','核对清单+意见','条件不满足则禁用']]},
+ 's-admin':{title:'本地监管后台',ref:'本地服务 8766/admin（监管端）',items:[['登录','任意密码可登录（演示）','会话 8 小时'],['投稿审核','通过/退回附意见','查看正文'],['账号监管','创作者/读者账号','仅本机访问 · SQLite']]},
+ 's-cockpit':{title:'经营驾驶舱',ref:'week8 方案 §五 数据层/§八 路线图',items:[['双线营收折线','ToB 实线 / ToC 虚线','先 B 后 C 阶段标识'],['KPI','收入/复用率/付费率','演示数据'],['单位经济','推理成本/缓存复用','反哺定价']]}
+};
+const SCENES={
+ N01:{name:'N01 · 还书箱里的信',text:'闭馆倒计时第三天。你在旧图书馆的还书箱里发现一封没有署名的信，信封上只写着「17号柜」。要赶在闭馆前把信送出去，你只来得及做一件事。'},
+ N02:{name:'N02 · 值班台',text:'值班员从抽屉里取出一枚铜钥匙递给你：「17号柜的钥匙只有这一把，别弄丢了。」你握紧钥匙走向借阅区深处。'},
+ N03:{name:'N03 · 旧借阅册',text:'泛黄的借阅卡上写着收信人：林夏 · 校友会读书节筹备组代收。可惜柜子上着锁，你手里没有钥匙。'},
+ N04:{name:'N04 · 17 号柜前',text:'你站在 17 号柜前。抽屉半掩，第三十封信还安静地躺在还书箱里，等你做出最后一个决定。'},
+ E01:{name:'E01 · 如约归柜（结局）',text:'你把第三十封信放进柜中，轻轻合上抽屉。铜钥匙归位，一切如约。'},
+ E02:{name:'E02 · 转交校友会（结局）',text:'你把信交到校友会筹备组。第二天读书节上，林夏读到了这封迟到多年的信。'}
+};
+const state={
+ screen:'s-home',history:[],
+ story:null,
+ proj:{version:'V1.0',stage:'测试中',f03:'待处理',signed:false},
+ tests:{'V1.0':{A:'通过',B:'失败'},'V1.1':{A:null,B:null}},
+ admin:{logged:false,subs:[
+   {id:'S-01',title:'《第三十一声》',author:'张航',status:'已通过',note:'题材合规，代价系统设定清晰',intro:'以声音为线索的都市奇幻短篇。',body:'（演示正文）第一幕：深夜电台，第三十一次拨号…'},
+   {id:'S-02',title:'《雨夜试读》',author:'林悦',status:'待审核',note:'',intro:'悬疑短篇，双路线与状态回溯。',body:'（演示正文）暴雨夜的旧书店，读者与作者的第三版手稿…'},
+   {id:'S-03',title:'《青山旧事》',author:'陈默',status:'待审核',note:'',intro:'文旅委托改编试稿，实景描写较多。',body:'（演示正文）青山渡口的旧船票，码头的第十七级台阶…'}
+ ]}
+};
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1800)}
+function openModal(title,body,ok,onOk){$('#mTitle').textContent=title;$('#mBody').textContent=body;$('#mOk').textContent=ok||'确定';$('#mOk').onclick=()=>{closeOvl('modal');onOk&&onOk()};$('#modal').classList.add('open')}
+function openSheet(title,html){$('#shTitle').textContent=title;$('#shBody').innerHTML=html;$('#sheet').classList.add('open')}
+function closeOvl(id){$('#'+id).classList.remove('open')}
+/* ============ 路由 ============ */
+function go(id){if(id===state.screen)return;state.history.push(state.screen);state.screen=id;render()}
+function back(){state.screen=state.history.pop()||'s-home';render()}
+function navGo(id){state.history=[state.screen];state.screen=id;render()}
+function render(){
+ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ const el=document.getElementById(state.screen);if(el)el.classList.add('active');
+ el&&(el.scrollTop=0);
+ try{history.replaceState(null,'','#/'+state.screen)}catch(e){}
+ const isTab=TABS.some(t=>t.id===state.screen);
+ $('#tabbar').style.display=isTab?'flex':'none';
+ document.querySelectorAll('#tabbar .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===state.screen));
+ const sp=SPEC[state.screen];
+ if(sp){$('#spTitle').textContent=sp.title;$('#spRef').textContent=sp.ref;
+   $('#spBody').innerHTML=sp.items.map(([a,b,c])=>`<div class="spec-item"><i></i><div><p><b>${a}</b><span> · ${b}</span></p><span>${c}</span></div></div>`).join('')}
+ document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.nav===state.screen));
+ updateAll();
+}
+function buildTabs(){
+ $('#tabbar').innerHTML=TABS.map(t=>t.center?
+  `<div class="tab center" data-tab="${t.id}" onclick="go('${t.id}')"><span class="orb"><svg><use href="#${t.icon}"/></svg></span></div>`:
+  `<div class="tab" data-tab="${t.id}" onclick="go('${t.id}')"><svg><use href="#${t.icon}"/></svg><span>${t.label}</span></div>`).join('');
+}
+/* ============ 读者端 ============ */
+function pickCat(el){document.querySelectorAll('#s-home .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');toast('已切换分类（演示）')}
+function startRead(ver){state.story={version:ver,node:'N01',hasKey:false,knows:false,log:[],ended:null};go('s-reader')}
+function statusChips(s){
+ const min=Math.max(2,20-s.log.length*6);
+ return `<div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+  <div class="stat"><b>${s.hasKey?'铜钥匙':'无'}</b><p>钥匙</p></div>
+  <div class="stat"><b>${s.knows?'林夏':'未知'}</b><p>收信人</p></div>
+  <div class="stat"><b>${min}分</b><p>闭馆倒计时</p></div></div>`;
+}
+function choiceBtns(s){
+ const node=s.node;
+ if(node==='N01')return [{t:'A · 向值班员借钥匙',eff:'获得铜钥匙',k:'hasKey',to:'N02'},{t:'B · 翻旧借阅册查卡',eff:'得知收信人林夏',k:'knows',to:'N03'}].map((c,i)=>`<button class="btn ${i?'ghost':''}" style="width:100%" onclick="pick(${i})">${c.t}</button>`).join('<div class="mt6"></div>');
+ if(node==='N02'||node==='N03')return `<button class="btn" style="width:100%" onclick="pick(-1)">前往 17 号柜前</button>`;
+ if(node==='N04'){
+   if(s.version==='V1.0')return `<button class="btn" style="width:100%" onclick="pick(-2)">打开 17 号柜（进入 E01）</button>`;
+   return s.hasKey?`<button class="btn" style="width:100%" onclick="pick(-2)">放入第三十封信 · 如约归柜</button>`:`<button class="btn" style="width:100%" onclick="pick(-3)">把信转交校友会 · 转交校友会</button>`;
+ }
+ return '';
+}
+function pick(i){
+ const s=state.story;if(!s)return;
+ let c=null;
+ if(s.node==='N01'){c=[{t:'A · 向值班员借钥匙',eff:'获得铜钥匙',k:'hasKey',to:'N02'},{t:'B · 翻旧借阅册查卡',eff:'得知收信人林夏',k:'knows',to:'N03'}][i];s[c.k]=true;}
+ else if(s.node==='N02'||s.node==='N03'){c={t:'前往 17 号柜前',eff:'来到终点前',to:'N04'};}
+ else if(s.node==='N04'){
+   if(s.version==='V1.0'){c={t:'打开 17 号柜',eff:s.hasKey?'持钥匙开柜':'无钥匙开柜（V1.0 缺陷）',to:'E01'};}
+   else{c=s.hasKey?{t:'放入第三十封信',eff:'持钥匙开柜',to:'E01'}:{t:'把信转交校友会',eff:'无钥匙 · 转交',to:'E02'};}
+ }
+ if(!c)return;
+ s.log.push({node:s.node,act:c.t,eff:c.eff});
+ s.node=c.to;
+ if(c.to==='E01'||c.to==='E02'){s.ended=c.to;go('s-ending');}else{toast(c.eff);renderReader();}
+}
+function renderReader(){
+ const s=state.story;
+ if(!s){
+  $('#rdVer').textContent='未开始';$('#rdVer').className='tag gr';
+  $('#rdStatus').innerHTML='';
+  $('#rdBody').innerHTML='<div class="g mt10"><b class="h2s">尚未开始阅读</b><p class="sm mt6">从首页或故事详情点「开读」进入。状态栏与你的选择会显示在这里。</p><button class="btn mt10" style="width:100%" onclick="startRead(\'V1.1\')">开始阅读 V1.1</button><div class="mt6"></div><button class="btn ghost" style="width:100%" onclick="startRead(\'V1.0\')">体验 V1.0 缺陷版</button></div>';
+  return;
+ }
+ $('#rdVer').textContent=s.version;$('#rdVer').className='tag '+(s.version==='V1.0'?'r':'b');
+ const sc=SCENES[s.node];let warn='';
+ if(s.node==='N04'&&s.version==='V1.0'&&!s.hasKey)
+   warn=`<div class="g" style="border:1px solid rgba(240,154,168,.5)"><div class="row"><span class="tag r">状态校验异常</span><svg style="width:15px;height:15px;color:#C25A6E"><use href="#i-warn"/></svg></div><p class="sm mt6">当前无钥匙，不满足 E01「应持有钥匙」的进入条件 —— 这正是 V1.0 缺陷。</p><button class="btn mini mt10" onclick="navGo('s-feedback')">登记反馈 F03</button></div>`;
+ $('#rdStatus').innerHTML=statusChips(s);
+ $('#rdBody').innerHTML=`<div class="g mt10"><div class="row"><b class="h2s">${sc.name}</b><span class="xs">版本 ${s.version}</span></div><p class="sm mt6" style="font-size:13px">${sc.text}</p></div>${warn}<div class="mt10">${choiceBtns(s)}</div>`;
+}
+function renderEnding(){
+ const s=state.story;
+ if(!s||!s.ended){$('#endBody').innerHTML='<div class="g"><b class="h2s">还没有已生成的结局</b><p class="sm mt6">先去读一篇，做出你的选择。</p><button class="btn mt10" style="width:100%" onclick="startRead(\'V1.1\')">去阅读</button></div>';return}
+ const e=s.ended;
+ const ok=e==='E01'?s.hasKey:(!s.hasKey&&s.knows);
+ const tl=s.log.map(l=>`<div class="node"><p style="font-size:12.5px"><b>${SCENES[l.node].name.split(' · ')[0]}</b> ${l.act}</p><span class="xs">${l.eff}</span></div>`).join('');
+ $('#endBody').innerHTML=`
+ <div class="g" style="background:${ok?'linear-gradient(120deg,#E3F6EE,#DCE9FF)':'linear-gradient(120deg,#FBE7EB,#FDEFE0)'}">
+   <div class="row"><b class="h2s">${SCENES[e].name}</b><span class="tag ${ok?'m':'r'}">${ok?'状态校验通过':'状态校验异常'}</span></div>
+   <p class="sm mt6">${SCENES[e].text}</p>
+   ${ok?'':`<p class="sm mt6" style="color:#C25A6E">${e==='E01'?'进入条件「应持有钥匙」未满足——无钥匙却开柜。':'进入条件「应无钥匙且知道收信人」未满足。'}</p>`}
+ </div>
+ ${ok?'':`<button class="btn" style="width:100%" onclick="navGo('s-feedback')">据此登记反馈 F03</button><div class="mt10"></div>`}
+ <div class="g"><b class="h2s">选择史 · 回溯</b><div class="tl mt10">${tl}</div></div>
+ <div class="g"><b class="h2s">代价说明</b><p class="sm mt6">每个选择都被持久化：选择 → 状态变化 → 后果。这就是「选择有重量」在数据层的兑现。</p></div>
+ <div class="grid2"><button class="btn ghost" onclick="startRead('${s.version}')">重读本版</button><button class="btn ghost" onclick="startRead('${s.version==='V1.0'?'V1.1':'V1.0'}')">换 ${s.version==='V1.0'?'V1.1':'V1.0'} 体验</button></div>`;
+}
+/* ============ 创作端 / B端 ============ */
+const NODES=[
+ {id:'N01',cond:'开始',chg:'无钥匙且收信人未知',rule:'A 借钥匙到 N02 或 B 查卡到 N03'},
+ {id:'N02',cond:'选择 A',chg:'获得铜钥匙',rule:'进入 N04'},
+ {id:'N03',cond:'选择 B',chg:'得知收信人林夏且无钥匙',rule:'进入 N04'},
+ {id:'N04',cond:'来自 N02 或 N03',chg:'保持原状态',rule:null},
+ {id:'E01',cond:'应持有钥匙',chg:'放入第三十封信',rule:'结束'},
+ {id:'E02',cond:'应无钥匙且知道收信人',chg:'林夏收到信',rule:'结束'}
+];
+function renderNodes(){
+ const v=state.proj.version;
+ $('#nodeList').innerHTML=NODES.map(n=>{
+   const isN4=n.id==='N04';
+   const rule=isN4?(v==='V1.0'?'来自 N02 或 N03 → 直接进入 E01':'持钥匙 → E01；无钥匙 → E02'):n.rule;
+   return `<div class="g"><div class="row"><b class="h2s">${n.id} · ${SCENES[n.id].name.split(' · ')[1]||''}</b>${isN4?`<span class="tag ${v==='V1.0'?'r':'m'}">${v==='V1.0'?'缺陷':'已修复'}</span>`:`<span class="tag gr">节点</span>`}</div>
+   <p class="sm mt6">进入条件：${n.cond}<br/>状态变化：${n.chg}<br/>跳转规则：${rule}</p>
+   ${isN4&&v==='V1.0'?`<button class="btn mini mt10" onclick="fixN04()">修正跳转规则 → 升版 V1.1</button>`:''}
+   ${isN4&&v==='V1.1'?`<button class="btn ghost mini mt10" onclick="toast('N04 已是 V1.1 规则（演示）')">查看修复记录</button>`:''}</div>`;
+ }).join('');
+ $('#auVer')&&($('#auVer').textContent=v);
+}
+function fixN04(){
+ openModal('保存 V1.1','将 N04 跳转规则修正为「持钥匙 → E01；无钥匙 → E02」，项目版本升至 V1.1，F03 转入待复测。','保存并升版',()=>{
+   state.proj.version='V1.1';state.proj.stage='待复测';state.proj.f03='待复测';
+   state.tests['V1.1']={A:null,B:null};
+   toast('N04 已修正，项目升为 V1.1，F03 待复测');render();
+ });
+}
+function renderFeedback(){
+ const p=state.proj;
+ const card=(id,node,type,pri,content,st,extra='')=>`<div class="g"><div class="row"><b style="font-size:13.5px">${id} · ${type}</b><span class="tag ${pri==='高'?'r':pri==='中'?'p':'gr'}">${pri}</span></div>
+  <p class="sm mt6">节点 ${node} · ${content}</p><p class="xs mt6">状态：${st}</p>${extra}</div>`;
+ const f3extra={
+  '待处理':`<button class="btn mini mt6" onclick="assignF03()">指派给 M02（内容编辑）</button>`,
+  '处理中':`<button class="btn mini mt6" onclick="fixN04()">保存 V1.1 修复（关联 F03）</button>`,
+  '待复测':`<div class="row mt6"><button class="btn ghost mini" onclick="navGo('s-accept')">去路线复测</button><button class="btn mini" onclick="closeF03()">确认关闭 F03</button></div>`,
+  '已关闭':`<p class="xs mt6">处理与复测记录：V1.1 双路线复测通过，问题确认解决。</p>`
+ }[p.f03];
+ $('#fbList').innerHTML=
+  card('F03','N04','逻辑错误','高','B 路线未获得钥匙，进入 N04 后仍可打开 17 号柜',p.f03,f3extra)
+ +card('F04','N03','错别字','中','柜子旁提示牌有错别字','处理中','<p class="xs mt6">改进点：反馈逐条关联修复，F04 保持处理中，不阻断交付。</p>')
+ +card('F01','N01','场景说明','低','没有解释为何只能做一件事','已关闭','<p class="xs mt6">已补充闭馆倒计时并确认。</p>')
+ +card('F02','N03','线索缺失','中','借阅卡上缺少代收地点','已关闭','<p class="xs mt6">已补充校友会代收并确认。</p>');
+}
+function assignF03(){state.proj.f03='处理中';state.proj.stage='修改中';toast('F03 已指派给 M02，变更通知已发送');render()}
+function closeF03(){
+ const t=state.tests['V1.1'];
+ if(!(t.A==='通过'&&t.B==='通过')){toast('请先完成 A、B 两条路线复测');navGo('s-accept');return}
+ state.proj.f03='已关闭';toast('F03 已关闭，可进入签收');render();
+}
+function score(){
+ const p=state.proj,t=state.tests['V1.1'],done=(t.A==='通过'?1:0)+(t.B==='通过'?1:0);
+ if(p.version==='V1.0')return{n:'75.5',note:'V1.0 试读：A 通过、B 失败，检出 2 项剧情异常'};
+ if(done<2)return{n:'58',note:`新版本尚未完成全部路线复测（已执行 ${done}/2）`};
+ if(p.f03!=='已关闭')return{n:'93',note:'两条路线复测通过，F03 仍待复测确认 → 暂缓签收'};
+ return{n:'98',note:'全部通过且 F03 已关闭 → 进入待签收（扣 2 分来自历史满意度模拟）'};
+}
+function renderAccept(){
+ const p=state.proj,t=state.tests['V1.1'];
+ const done=(t.A==='通过'?1:0)+(t.B==='通过'?1:0);
+ const sc=score();
+ const run=(r)=>t[r]===null?`<button class="btn mini" onclick="runRoute('${r}')">运行复测</button>`:t[r]==='执行中'?'<span class="xs">执行中…</span>':`<span class="tag ${t[r]==='通过'?'m':'r'}">${t[r]}</span>`;
+ const c1=t.A==='通过'&&t.B==='通过';
+ const c2=p.f03==='已关闭';
+ const can=c1&&c2;
+ $('#accBody').innerHTML=`
+ <div class="g"><div class="row"><b class="h2s">当前版本 ${p.version}</b><span class="tag ${p.version==='V1.1'?'b':'r'}">${p.version==='V1.1'?'已修复':'缺陷版'}</span></div>
+  <p class="xs mt6">评分 ${sc.n} · ${sc.note}</p>
+  <div class="bar mt6"><i style="width:${sc.n}%"></i></div></div>
+ <div class="g"><div class="row"><b class="h2s">A 路线 · 借钥匙 → E01</b>${run('A')}</div></div>
+ <div class="g"><div class="row"><b class="h2s">B 路线 · 查借阅卡 → E02</b>${run('B')}</div>
+  ${p.version==='V1.0'&&t.B==='失败'?'<p class="sm mt6" style="color:#C25A6E">B 路线失败：无钥匙却到达 E01，违反进入条件。</p>':''}</div>
+ <div class="g"><b class="h2s">签收核对清单</b>
+  <p class="sm mt6">${c1?'✅':'⬜'} 当前版本两条路线均复测通过（已执行 ${done}/2）<br/>${c2?'✅':'⬜'} 高优先级未关闭反馈 = ${c2?'0':'1（F03 · '+p.f03+'）'}<br/><span class="xs">F04 为中优先级，不阻断交付</span></p>
+  <input class="input-box mt10" id="accNote" placeholder="负责人意见（可留空）"/>
+  <button class="btn ${can?'':'dim'} mt10" style="width:100%" onclick="trySign(${can})">${p.signed?'已签收 ✓':'签收并出报告'}</button></div>
+ ${p.signed?`<div class="g" style="background:linear-gradient(120deg,#E3F6EE,#DCE9FF)"><b class="h2s">签收报告 QS-ZX01-${p.version}</b><p class="sm mt6">结论：同意交付 · 评分 ${score().n} · 签收人 M01<br/>A/B 两条路线复测记录齐全，F03 已关闭。</p></div>`:''}`;
+ window._accNote&&($('#accNote').value=window._accNote);
+ $('#accNote').oninput=e=>{window._accNote=e.target.value};
+}
+function runRoute(r){
+ const t=state.tests['V1.1'];if(t[r]!==null)return;
+ t[r]='执行中';render();
+ setTimeout(()=>{t[r]='通过';toast(r+' 路线复测通过');render()},800);
+}
+function trySign(can){
+ if(state.proj.signed){toast('该版本已签收');return}
+ if(!can){toast('签收条件未满足：需两条路线通过且 F03 已关闭');return}
+ openModal('确认签收','签收后 ZX-01 进入「已完成」，版本 V1.1 冻结；后续修改另建版本。','确认签收',()=>{
+   state.proj.signed=true;state.proj.stage='已完成';toast('已签收，报告已生成');render();
+ });
+}
+function renderDelivery(){
+ const p=state.proj,base={'测试中':2,'修改中':2,'待复测':0,'已完成':12};
+ base[p.stage]=(base[p.stage]||0)+1;
+ $('#dSt1').textContent=base['测试中'];$('#dSt2').textContent=base['修改中'];$('#dSt3').textContent=base['待复测'];$('#dSt4').textContent=base['已完成'];
+ $('#dTag').textContent=p.stage;$('#dTag').className='tag '+(p.stage==='已完成'?'m':p.stage==='测试中'?'b':'p');
+ $('#dVer').textContent=p.version;
+ $('#dHi').textContent=p.f03==='已关闭'?'0':'1';
+}
+/* ============ 监管台 ============ */
+function admStats(){
+ const pend=state.admin.subs.filter(x=>x.status==='待审核').length;
+ return `<div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+  <div class="stat"><b>12</b><p>创作者账号</p></div>
+  <div class="stat"><b>86</b><p>读者账号</p></div>
+  <div class="stat"><b>${pend}</b><p>待审核作品</p></div></div>`;
+}
+function renderAdmin(){
+ const a=state.admin;
+ if(!a.logged){
+  $('#admBody').innerHTML=`<div class="g"><b class="h2s">管理员登录</b><p class="sm mt6">监管作者投稿与本机读者、创作者账号。此页面只监听本机。</p>
+   <input class="input-box mt10" id="admPass" type="password" placeholder="管理员密码（演示：任意密码可登录）"/>
+   <button class="btn mt10" style="width:100%" onclick="admLogin()">登录监管台</button></div>`;
+  return;
+ }
+ const list=a.subs.map(x=>{
+  const act=x.status==='待审核'?`<div class="row mt6"><button class="btn ghost mini" onclick="admView('${x.id}')">查看正文</button><div><button class="btn ghost mini" onclick="admReview('${x.id}','no')">退回</button> <button class="btn mini" onclick="admReview('${x.id}','ok')">通过</button></div></div>`:
+   `<p class="xs mt6">审核意见：${x.note||'（无）'}</p>`;
+  const tag=x.status==='已通过'?'m':x.status==='已退回'?'r':'p';
+  return `<div class="g-flat"><div class="row"><b style="font-size:13px">${x.title}</b><span class="tag ${tag}">${x.status}</span></div>
+   <p class="xs mt6">${x.author} · ${x.id}</p><p class="sm mt6">${x.intro}</p>${act}</div>`;
+ }).join('');
+ $('#admBody').innerHTML=`
+  <div class="g">${admStats()}
+   <div class="row mt10"><button class="btn ghost mini" onclick="admImport()">导入投稿 JSON</button><button class="btn ghost mini" onclick="admLogout()">退出登录</button></div></div>
+  <div class="g"><b class="h2s">投稿审核</b><div class="hr"></div>${list}</div>
+  <div class="g"><b class="h2s">账号监管</b>
+   <p class="sm mt6">创作者：M01 项目负责人 · M02 内容编辑 · M03 测试员 …共 12 个<br/>读者：夜航西飞（R-1021）· 林间雨（R-1088）…共 86 个</p></div>`;
+}
+function admLogin(){
+ const v=$('#admPass').value.trim();
+ if(!v){toast('请输入管理员密码');return}
+ state.admin.logged=true;toast('监管会话已建立（8 小时有效）');render();
+}
+function admLogout(){openModal('退出监管台','退出后需重新登录才能继续审核。','退出',()=>{state.admin.logged=false;toast('监管会话已结束');render()})}
+function admImport(){
+ state.admin.subs.push({id:'S-04',title:'《雾中灯塔》',author:'周砚',status:'待审核',note:'',intro:'海边悬疑短篇，投稿 JSON 导入。',body:'（演示正文）雾散之前，灯塔看守人收到第三十封航海日志…'});
+ toast('投稿 JSON 已导入：编号 S-04，状态待审核');render();
+}
+function admView(id){
+ const x=state.admin.subs.find(s=>s.id===id);if(!x)return;
+ openModal(x.title+' · 正文',x.author+' · '+x.intro+'\n\n'+x.body,'关闭');
+}
+function admReview(id,mode){
+ const x=state.admin.subs.find(s=>s.id===id);if(!x)return;
+ openSheet(mode==='ok'?'通过 '+x.title:'退回 '+x.title,
+  `<textarea id="rvNote" class="input-box" rows="3" placeholder="${mode==='ok'?'审核意见（可留空）':'请写明退回原因'}"></textarea>
+   <button class="btn mt10" style="width:100%" onclick="admSubmit('${id}','${mode}')">${mode==='ok'?'确认通过':'确认退回'}</button>`);
+}
+function admSubmit(id,mode){
+ const note=$('#rvNote').value.trim();
+ const x=state.admin.subs.find(s=>s.id===id);
+ if(mode==='no'&&!note){toast('请写明退回原因');return}
+ x.status=mode==='ok'?'已通过':'已退回';x.note=note;
+ closeOvl('sheet');toast(x.id+' 已'+x.status);render();
+}
+/* ============ 汇总渲染 ============ */
+function updateAll(){
+ renderReader();renderEnding&&renderEnding();
+ renderNodes&&renderNodes();renderFeedback&&renderFeedback();
+ renderAccept&&renderAccept();renderDelivery&&renderDelivery();
+ renderAdmin&&renderAdmin();
+}
+function init(){
+ buildTabs();
+ const hash=(location.hash||'').replace(/^#\/?/,'');
+ if(hash&&document.getElementById(hash))state.screen=hash;
+ render();
+}
+init();
+</script>
+</body>
+</html>
