@@ -1196,6 +1196,7 @@ dialog::backdrop{background:#17281f61;backdrop-filter:blur(3px)}
 #veil{display:none}
 @media(max-width:900px){aside.open+#veil{display:block;position:fixed;inset:0;z-index:11}body:has(aside.open){overflow:hidden}}
 #stepStatus:empty{margin:0}
+.authorCard{padding:24px}.authorNotice{padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--gold,#b88742);border-radius:9px;background:var(--wash,#f7f4ed);line-height:1.65}.authorNotice p{margin:5px 0 0}.authorLayout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(220px,.8fr);gap:24px;margin-top:24px}.authorForm{display:flex;flex-direction:column;gap:9px}.authorForm label{font-weight:650;margin-top:8px}.authorForm label em{font-size:12px;color:#98663c;font-style:normal}.authorForm input:not([type=file]),.authorForm textarea{width:100%;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit}.authorForm textarea{resize:vertical;line-height:1.8}.authorHint,.muted{color:var(--muted,#72766f);font-size:12px}.authorActions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}.authorFile{display:inline-flex!important;align-items:center;min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:13px}.authorFile input{display:none}.authorActions button,.authorSide>button{padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface,#fff);color:var(--ink)}.authorActions button.primary{background:#28584d;color:white;border-color:#28584d}.authorMessage{min-height:20px;margin:0;color:var(--muted,#72766f);font-size:13px}.authorSide{border-left:1px solid var(--line);padding-left:20px}.authorSide h2{font-size:16px}.authorDrafts{display:grid;gap:7px;margin:12px 0}.authorDraft{display:grid;text-align:left;gap:5px;padding:11px;border:1px solid var(--line);background:var(--surface,#fff);border-radius:8px;color:var(--ink);cursor:pointer}.authorDraft small{font-size:11px;color:var(--muted,#72766f)}.authorPreview{font-family:serif;line-height:1.9}.authorPreview h1{font-size:26px}.authorIntro{color:var(--muted,#72766f)}@media(max-width:760px){.authorCard{padding:16px}.authorLayout{grid-template-columns:1fr}.authorSide{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.authorActions>*{flex:1;justify-content:center}.authorActions .authorFile{font-size:12px}}
 </style><body><template id="art"><svg class="library" viewBox="0 0 620 200" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <linearGradient id="mist"><stop stop-color="#f6f0e1"/><stop offset=".35" stop-color="#f6f0e1" stop-opacity="0"/></linearGradient>
@@ -2782,6 +2783,7 @@ const pages = [
   "决策模拟",
   "试读验收",
   "协作中心",
+  "作者投稿",
 ];
 const icons = [
   "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -3338,7 +3340,7 @@ function render() {
             : "") +
           btn(
             "go",
-            (i === 8 ? mark("book") : icon(i)) + t,
+            (i === 8 ? icon(2) : i === 10 ? icon(1) : icon(i)) + t,
             i === page ? "active" : "",
             i,
           ),
@@ -3369,7 +3371,11 @@ function render() {
         : page == 7
           ? "决策模拟"
           : s.title;
-  document.querySelector(".tools").hidden = page === 8 || page === 9;
+  document.querySelector(".tools").hidden = page === 8 || page === 9 || page === 10;
+  if (page === 10) {
+    $("root").innerHTML = authorPage();
+    return;
+  }
   if(page===0){$("root").innerHTML=cover(switcher)+home();roleControls($("root"));pan();return;}
   if (page === 9) {
     $("root").innerHTML = workPage();
@@ -4092,6 +4098,68 @@ function exportCSV() {
     "节点规则.csv",
   );
 }
+
+</script>
+
+<script>
+const authorStoreKey="zexu.public.authorDrafts.v1";
+let authorDrafts=[],authorActive="";
+try{authorDrafts=JSON.parse(localStorage.getItem(authorStoreKey)||"[]");if(!Array.isArray(authorDrafts))authorDrafts=[]}catch{authorDrafts=[]}
+function authorSave(){
+ const form=document.getElementById("authorForm");if(!form)return;
+ const data=Object.fromEntries(new FormData(form).entries());
+ data.id=authorActive||("draft-"+Date.now());data.updated=new Date().toISOString();
+ const i=authorDrafts.findIndex(x=>x.id===data.id);
+ if(i<0)authorDrafts.unshift(data);else authorDrafts[i]=data;
+ authorActive=data.id;
+ try{localStorage.setItem(authorStoreKey,JSON.stringify(authorDrafts));authorMessage("草稿已保存在这台设备上")}
+ catch{authorMessage("本机存储空间不足，请先导出作品文件")}
+}
+function authorMessage(t){const n=document.getElementById("authorMessage");if(n)n.textContent=t}
+function authorPage(){
+ const selected=authorDrafts.find(x=>x.id===authorActive)||{};
+ return '<div class="head"><div><div class="row"><h1>作者投稿</h1><span class="tag gold">草稿仅本机保存</span></div><small>写入或导入作品，预览后导出投稿文件。公开发布需将文件交给网站管理员审核。</small></div></div>'+
+ '<section class="card authorCard"><div class="authorNotice"><b>当前是公开演示站</b><p>网页没有作者账号或在线数据库。保存草稿只对这台设备和这个浏览器有效。导出的 JSON 文件可以交给管理员审核，再发布到读者端。</p></div>'+
+ '<div class="authorLayout"><form id="authorForm" class="authorForm">'+
+ '<label for="authorTitle">作品名 <em>必填</em></label><input id="authorTitle" name="title" maxlength="100" required placeholder="给作品起个名字" value="'+esc(selected.title||"")+'">'+
+ '<label for="authorName">笔名</label><input id="authorName" name="author" maxlength="60" placeholder="读者看到的作者名" value="'+esc(selected.author||"")+'">'+
+ '<label for="authorIntro">作品简介</label><textarea id="authorIntro" name="intro" maxlength="1200" rows="3" placeholder="用几句话介绍作品">'+esc(selected.intro||"")+'</textarea>'+
+ '<label for="authorBody">正文 <em>必填</em></label><textarea id="authorBody" name="body" maxlength="500000" rows="18" required placeholder="在这里粘贴正文。可用空行分段。">'+esc(selected.body||"")+'</textarea><small class="authorHint">支持 TXT、Markdown、DOCX 导出的纯文本。导入文件会填入正文框。</small>'+
+ '<div class="authorActions"><label class="authorFile">导入 .txt / .md<input id="authorFile" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown"></label><button type="button" class="plain" data-author="save">保存草稿</button><button type="button" data-author="preview">预览</button><button type="button" class="primary" data-author="export">导出投稿 JSON</button></div><p id="authorMessage" class="authorMessage" aria-live="polite"></p></form>'+
+ '<aside class="authorSide"><h2>我的草稿</h2><div class="authorDrafts">'+(authorDrafts.map(x=>'<button type="button" class="authorDraft" data-author-load="'+esc(x.id)+'"><b>'+esc(x.title||"未命名作品")+'</b><small>'+new Date(x.updated||Date.now()).toLocaleString()+'</small></button>').join("")||'<p class="muted">还没有保存的草稿。</p>')+'</div><button type="button" data-author="new">新建作品</button><p class="muted">导出文件包含作品名、笔名、简介和正文。当前读者端还不能自动接收公开投稿。</p></aside></div></section>';
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-author]");if(!b)return;
+ const op=b.dataset.author;
+ if(op==="save"){authorSave();return}
+ if(op==="new"){authorActive="";render();return}
+ const form=document.getElementById("authorForm");
+ if(op==="preview"){
+  if(!form.reportValidity())return;
+  const data=Object.fromEntries(new FormData(form).entries());
+  dialog("作品预览",'<div class="authorPreview"><small>'+esc(data.author||"未署名")+'</small><h1>'+esc(data.title)+'</h1><p class="authorIntro">'+esc(data.intro||"")+'</p>'+String(data.body).split(/\n\s*\n/).filter(Boolean).map(p=>'<p>'+esc(p).replaceAll("\n","<br>")+'</p>').join("")+'</div>');
+ }
+ if(op==="export"){
+  if(!form.reportValidity())return;
+  authorSave();
+  const data=authorDrafts.find(x=>x.id===authorActive);
+  const blob=new Blob([JSON.stringify({format:"zexu-author-submission-v1",...data},null,2)],{type:"application/json;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(data.title||"作品").replace(/[\\/:*?"<>|]/g,"_")+".zexu.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  authorMessage("投稿文件已下载。公开网站尚未收到文件，请交给管理员审核。");
+ }
+});
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-author-load]");if(!b)return;
+ const x=authorDrafts.find(x=>x.id===b.dataset.authorLoad);if(!x)return;
+ authorActive=x.id;render();
+});
+document.addEventListener("change",async e=>{
+ if(e.target.id!=="authorFile")return;
+ const f=e.target.files?.[0];if(!f)return;
+ if(f.size>2_000_000){authorMessage("文件超过 2 MB，请先拆分或复制正文");return}
+ try{const text=await f.text();document.getElementById("authorBody").value=text;authorMessage("已导入 "+f.name+"，请检查后保存或导出")}
+ catch{authorMessage("文件读取失败，请尝试纯文本 .txt")}
+});
 
 </script>
 
