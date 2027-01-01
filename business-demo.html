@@ -1,330 +1,1565 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>择叙 ZEXU · 业务系统交互 Demo</title>
-<style>
-  :root{--cream:#F7F4EF;--ink:#2D2A26;--sub:#8A857D;--accent:#4A7CFF;--mint:#6FCFB0;--peach:#FFB37B;--blush:#F09AA8;--sand:#E9E2D6}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--cream);color:var(--ink);font-family:-apple-system,'Noto Sans SC',sans-serif;-webkit-font-smoothing:antialiased}
-  header.top{max-width:1280px;margin:0 auto;padding:22px 20px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
-  .tagline{font-size:12px;color:var(--sub);margin-top:6px}
-  .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;background:rgba(74,124,255,.12);color:var(--accent);font-weight:600;margin-right:6px}
-  .pill.gray{background:rgba(45,42,38,.06);color:var(--sub);font-weight:500}
-  main.work{max-width:1280px;margin:14px auto 40px;padding:0 20px;display:grid;grid-template-columns:230px 390px 1fr;gap:20px;align-items:start}
-  .card{background:rgba(255,255,255,.62);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8);border-radius:20px;box-shadow:0 8px 28px rgba(45,42,38,.07);transition:transform .25s,box-shadow .25s}
-  .card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(45,42,38,.12)}
-  /* 左导航 */
-  aside#nav{padding:14px;max-height:80vh;overflow:auto}
-  .nav-label{font-size:10px;letter-spacing:.14em;color:#B4AEA4;padding:10px 8px 3px}
-  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;font-size:13px;color:var(--sub);cursor:pointer;transition:.15s}
-  .nav-item:hover{background:rgba(255,255,255,.75);color:var(--ink)}
-  .nav-item.on{background:rgba(74,124,255,.13);color:var(--accent);font-weight:600}
-  .nav-item svg{width:15px;height:15px;flex:none}
-  /* 手机外框 */
-  .phone{width:390px;height:844px;border-radius:46px;background:#1E1C1A;padding:12px;box-shadow:0 24px 60px rgba(45,42,38,.25);position:relative;overflow:hidden;margin:0 auto}
-  .screen-host{width:100%;height:100%;border-radius:36px;background:var(--cream);overflow:hidden;position:relative}
-  .screen{display:none;height:100%;overflow-y:auto;padding:18px 16px 96px;position:relative}
-  .screen.active{display:block;animation:fade .28s ease-out}
-  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  /* 通用小组件 */
-  .g{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(45,42,38,.05)}
-  .g-flat{background:rgba(255,255,255,.45);border-radius:14px;padding:12px;margin-bottom:10px}
-  .h1s{font-size:19px;font-weight:700;margin-bottom:4px}
-  .h2s{font-size:14px;font-weight:700}
-  .sm{font-size:12px;color:var(--sub);line-height:1.55}
-  .xs{font-size:11px;color:var(--sub)}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;cursor:pointer;font-size:13px;font-weight:600;border-radius:14px;padding:11px 16px;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(74,124,255,.3);transition:.15s}
-  .btn:active{transform:scale(.96)}
-  .btn.ghost{background:rgba(255,255,255,.7);color:var(--ink);box-shadow:none;border:1px solid rgba(45,42,38,.08)}
-  .btn.mini{padding:7px 12px;font-size:12px;border-radius:11px}
-  .btn.dim{background:rgba(45,42,38,.16);color:var(--sub);box-shadow:none;cursor:not-allowed}
-  .chip{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);cursor:pointer;margin:0 5px 6px 0;transition:.15s}
-  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .tag{display:inline-block;padding:2px 8px;border-radius:7px;font-size:10.5px;font-weight:600}
-  .tag.b{background:rgba(74,124,255,.13);color:var(--accent)}
-  .tag.m{background:rgba(111,207,176,.16);color:#2E9E7C}
-  .tag.p{background:rgba(255,179,123,.2);color:#C77A2E}
-  .tag.r{background:rgba(240,154,168,.2);color:#C25A6E}
-  .tag.gr{background:rgba(45,42,38,.07);color:var(--sub)}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .mt6{margin-top:6px}.mt10{margin-top:10px}
-  .hr{height:1px;background:rgba(45,42,38,.08);margin:10px 0}
-  .backbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-  .icb{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer;flex:none}
-  .icb svg{width:17px;height:17px;color:var(--ink)}
-  .bar{height:7px;border-radius:99px;background:rgba(45,42,38,.08);overflow:hidden;margin-top:5px}
-  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7B9EFF);border-radius:99px}
-  .tl{position:relative;padding-left:18px}
-  .tl::before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:2px;background:rgba(74,124,255,.2)}
-  .tl .node{position:relative;margin-bottom:9px}
-  .tl .node::before{content:'';position:absolute;left:-18px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid var(--accent)}
-  /* 底部 Tab */
-  .tabbar{position:absolute;left:12px;right:12px;bottom:10px;height:64px;border-radius:24px;background:rgba(255,255,255,.85);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 -4px 24px rgba(45,42,38,.1);display:flex;align-items:center;justify-content:space-around;padding:0 6px;z-index:30}
-  .tab{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:10px;color:var(--sub);padding:4px 10px;border-radius:12px;transition:.15s}
-  .tab svg{width:20px;height:20px}
-  .tab.on{color:var(--accent);font-weight:700;background:rgba(74,124,255,.1)}
-  .tab.center{margin-top:-26px}
-  .tab.center .orb{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7B9EFF);display:grid;place-items:center;box-shadow:0 8px 20px rgba(74,124,255,.45);animation:breathe 3s ease-in-out infinite}
-  .tab.center .orb svg{width:22px;height:22px;color:#fff}
-  @keyframes breathe{0%,100%{box-shadow:0 8px 20px rgba(74,124,255,.35)}50%{box-shadow:0 8px 32px rgba(74,124,255,.6)}}
-  /* 浮层（absolute，留在手机框内） */
-  .ovl{position:absolute;inset:0;z-index:60;display:none}
-  .ovl.open{display:block}
-  .ovl .bd{position:absolute;inset:0;background:rgba(30,28,26,.4);backdrop-filter:blur(3px)}
-  .ovl .panel{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;border-radius:22px;padding:18px;animation:up .25s ease-out}
-  @keyframes up{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
-  .ovl.center .panel{left:26px;right:26px;bottom:auto;top:50%;transform:translateY(-50%);animation:pop .2s ease-out}
-  @keyframes pop{from{transform:translateY(calc(-50% + 14px)) scale(.97);opacity:0}to{transform:translateY(-50%);opacity:1}}
-  #toast{position:absolute;left:50%;top:66px;transform:translateX(-50%);background:rgba(30,28,26,.88);color:#fff;font-size:12.5px;padding:9px 16px;border-radius:99px;z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:85%;text-align:center}
-  .draw{stroke-dasharray:800;stroke-dashoffset:800;animation:draw 1.6s ease-out forwards}
-  @keyframes draw{to{stroke-dashoffset:0}}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .stat{text-align:center;background:rgba(255,255,255,.5);border-radius:13px;padding:10px 4px}
-  .stat b{font-size:17px}
-  .stat p{font-size:10.5px;color:var(--sub)}
-  /* 右侧说明 */
-  #spec{padding:18px;max-height:80vh;overflow:auto}
-  .spec-item{display:flex;gap:9px;margin-bottom:9px}
-  .spec-item i{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
-  .spec-item p{font-size:12.5px}
-  .spec-item span{color:var(--sub);font-size:11.5px}
-  @media(max-width:1100px){main.work{grid-template-columns:1fr;max-width:430px}aside#nav,#spec{display:none}}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>择叙 · 互动叙事业务系统</title>
+    <style id="portalstyle" media="all">:root {
+  --cream: #f7f4ef;
+  --ink: #2d2a26;
+  --sub: #8a857d;
+  --accent: #4a7cff;
+  --mint: #6fcfb0;
+  --peach: #ffb37b;
+  --blush: #f09aa8;
+  --sand: #e9e2d6;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: -apple-system, "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+header.top {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 22px 20px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.tagline {
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 6px;
+}
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  background: rgba(74, 124, 255, 0.12);
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 6px;
+}
+.pill.gray {
+  background: rgba(45, 42, 38, 0.06);
+  color: var(--sub);
+  font-weight: 500;
+}
+main.work {
+  max-width: 1280px;
+  margin: 14px auto 40px;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 230px 390px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.card {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(45, 42, 38, 0.07);
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgba(45, 42, 38, 0.12);
+}
+/* 左导航 */
+aside#nav {
+  padding: 14px;
+  max-height: 80vh;
+  overflow: auto;
+}
+.nav-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #b4aea4;
+  padding: 10px 8px 3px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 13px;
+  color: var(--sub);
+  cursor: pointer;
+  transition: 0.15s;
+}
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink);
+}
+.nav-item.on {
+  background: rgba(74, 124, 255, 0.13);
+  color: var(--accent);
+  font-weight: 600;
+}
+.nav-item svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+/* 手机外框 */
+.phone {
+  width: 390px;
+  height: 844px;
+  border-radius: 46px;
+  background: #1e1c1a;
+  padding: 12px;
+  box-shadow: 0 24px 60px rgba(45, 42, 38, 0.25);
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+}
+.screen-host {
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  background: var(--cream);
+  overflow: hidden;
+  position: relative;
+}
+.screen {
+  display: none;
+  height: 100%;
+  overflow-y: auto;
+  padding: 18px 16px 96px;
+  position: relative;
+}
+.screen.active {
+  display: block;
+  animation: fade 0.28s ease-out;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 通用小组件 */
+.g {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px rgba(45, 42, 38, 0.05);
+}
+.g-flat {
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.h1s {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.h2s {
+  font-size: 14px;
+  font-weight: 700;
+}
+.sm {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.55;
+}
+.xs {
+  font-size: 11px;
+  color: var(--sub);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 14px;
+  padding: 11px 16px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(74, 124, 255, 0.3);
+  transition: 0.15s;
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn.ghost {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+  box-shadow: none;
+  border: 1px solid rgba(45, 42, 38, 0.08);
+}
+.btn.mini {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 11px;
+}
+.btn.dim {
+  background: rgba(45, 42, 38, 0.16);
+  color: var(--sub);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.chip {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  margin: 0 5px 6px 0;
+  transition: 0.15s;
+}
+.chip.on {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.tag.b {
+  background: rgba(74, 124, 255, 0.13);
+  color: var(--accent);
+}
+.tag.m {
+  background: rgba(111, 207, 176, 0.16);
+  color: #2e9e7c;
+}
+.tag.p {
+  background: rgba(255, 179, 123, 0.2);
+  color: #c77a2e;
+}
+.tag.r {
+  background: rgba(240, 154, 168, 0.2);
+  color: #c25a6e;
+}
+.tag.gr {
+  background: rgba(45, 42, 38, 0.07);
+  color: var(--sub);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mt6 {
+  margin-top: 6px;
+}
+.mt10 {
+  margin-top: 10px;
+}
+.hr {
+  height: 1px;
+  background: rgba(45, 42, 38, 0.08);
+  margin: 10px 0;
+}
+.backbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.icb {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.icb svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ink);
+}
+.bar {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(45, 42, 38, 0.08);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #7b9eff);
+  border-radius: 99px;
+}
+.tl {
+  position: relative;
+  padding-left: 18px;
+}
+.tl::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  background: rgba(74, 124, 255, 0.2);
+}
+.tl .node {
+  position: relative;
+  margin-bottom: 9px;
+}
+.tl .node::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--accent);
+}
+/* 底部 Tab */
+.tabbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  height: 64px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 -4px 24px rgba(45, 42, 38, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 6px;
+  z-index: 30;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--sub);
+  padding: 4px 10px;
+  border-radius: 12px;
+  transition: 0.15s;
+}
+.tab svg {
+  width: 20px;
+  height: 20px;
+}
+.tab.on {
+  color: var(--accent);
+  font-weight: 700;
+  background: rgba(74, 124, 255, 0.1);
+}
+.tab.center {
+  margin-top: -26px;
+}
+.tab.center .orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #7b9eff);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(74, 124, 255, 0.45);
+  animation: breathe 3s ease-in-out infinite;
+}
+.tab.center .orb svg {
+  width: 22px;
+  height: 22px;
+  color: #fff;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 8px 20px rgba(74, 124, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 8px 32px rgba(74, 124, 255, 0.6);
+  }
+}
+/* 浮层（absolute，留在手机框内） */
+.ovl {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: none;
+}
+.ovl.open {
+  display: block;
+}
+.ovl .bd {
+  position: absolute;
+  inset: 0;
+  background: rgba(30, 28, 26, 0.4);
+  backdrop-filter: blur(3px);
+}
+.ovl .panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  background: #fff;
+  border-radius: 22px;
+  padding: 18px;
+  animation: up 0.25s ease-out;
+}
+@keyframes up {
+  from {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ovl.center .panel {
+  left: 26px;
+  right: 26px;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  animation: pop 0.2s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: translateY(calc(-50% + 14px)) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(-50%);
+    opacity: 1;
+  }
+}
+#toast {
+  position: absolute;
+  left: 50%;
+  top: 66px;
+  transform: translateX(-50%);
+  background: rgba(30, 28, 26, 0.88);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 9px 16px;
+  border-radius: 99px;
+  z-index: 70;
+  opacity: 0;
+  transition: 0.25s;
+  pointer-events: none;
+  max-width: 85%;
+  text-align: center;
+}
+.draw {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: draw 1.6s ease-out forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.stat {
+  text-align: center;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 13px;
+  padding: 10px 4px;
+}
+.stat b {
+  font-size: 17px;
+}
+.stat p {
+  font-size: 10.5px;
+  color: var(--sub);
+}
+/* 右侧说明 */
+#spec {
+  padding: 18px;
+  max-height: 80vh;
+  overflow: auto;
+}
+.spec-item {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.spec-item i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 6px;
+  flex: none;
+}
+.spec-item p {
+  font-size: 12.5px;
+}
+.spec-item span {
+  color: var(--sub);
+  font-size: 11.5px;
+}
+@media (max-width: 1100px) {
+  main.work {
+    grid-template-columns: 1fr;
+    max-width: 430px;
+  }
+  aside#nav,
+  #spec {
+    display: none;
+  }
+}
+:root {
+  --sub: #68655f;
+  --accent: #3868d8;
+}
+#portal [hidden],
+[hidden] {
+  display: none !important;
+}
+header.top h1 {
+  font-size: 23px;
+  margin-top: 8px;
+}
+#tools2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+aside#tree {
+  padding: 14px;
+  max-height: calc(100vh - 124px);
+  overflow: auto;
+}
+.nav-label {
+  color: #777168;
+  font-size: 11px;
+}
+main.work {
+  grid-template-columns: 220px 390px minmax(0, 1fr);
+  max-width: 1220px;
+}
+.phone {
+  height: clamp(600px, calc(100vh - 140px), 844px);
+}
+#spec {
+  max-height: calc(100vh - 124px);
+  padding: 21px;
+}
+#spec h2 {
+  font-size: 21px;
+  margin: 6px 0;
+}
+#spec h3 {
+  font-size: 15px;
+  margin: 11px 0 6px;
+}
+#spec .sm {
+  font-size: 14px;
+}
+#spec .xs {
+  font-size: 12px;
+}
+#spec .stat {
+  background: #f5f3ef;
+}
+#spec .stat b {
+  font-size: 16px;
+}
+#spec .stat p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+#spec .node {
+  padding: 0 0 8px 4px;
+  margin: 0;
+  cursor: pointer;
+}
+#spec .node.now b {
+  color: var(--accent);
+}
+#spec .node.now:before {
+  background: var(--accent);
+}
+#spec .node.done:before {
+  border-color: #3d9b80;
+  background: #3d9b80;
+}
+#spec .node b {
+  font-size: 14px;
+}
+#spec .node p {
+  font-size: 12px;
+  margin: 2px 0;
+}
+#spec .node:last-child {
+  padding-bottom: 0;
+}
+.tab.center {
+  margin-top: -12px;
+}
+.tab.center .orb {
+  height: 40px;
+  width: 40px;
+}
+.tab.center span:last-child {
+  margin-top: 3px;
+}
+.btn {
+  margin: 4px 4px 2px 0;
+  line-height: 1.5;
+  text-decoration: none;
+  padding: 9px 13px;
+}
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+.btn:hover:not([disabled]) {
+  filter: brightness(0.94);
+}
+.btn.ghost {
+  border-color: #dedcd5;
+}
+.btn.mini {
+  font-size: 12px;
+}
+.g p {
+  margin: 6px 0;
+}
+.g {
+  overflow-wrap: anywhere;
+}
+.g h3 {
+  font-size: 15px;
+  margin: 4px 0;
+}
+.g .text {
+  font:
+    16px/1.9 "Songti SC",
+    "SimSun",
+    serif;
+  margin: 10px 0;
+}
+.feature {
+  background: linear-gradient(122deg, #dbe8ff, #f1eaff);
+}
+.alert {
+  background: #fcebea;
+}
+.success {
+  background: #e1f3ed;
+}
+.g .sm {
+  font-size: 13px;
+}
+.screen {
+  padding: 18px 15px 106px;
+}
+#device .wide {
+  display: block;
+  width: 100%;
+}
+.chip {
+  font: inherit;
+  font-size: 12px;
+  border: none;
+}
+#portal textarea,
+#portal select,
+#portal input {
+  display: block;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #dedbd5;
+  font-size: 14px;
+  line-height: 1.5;
+  font-family: inherit;
+  border-radius: 10px;
+  padding: 9px;
+  margin: 6px 0 10px;
+  color: var(--ink);
+}
+#portal textarea {
+  font: 14px/1.6 sans-serif;
+  resize: vertical;
+}
+#portal label {
+  color: var(--sub);
+  font-size: 12px;
+}
+#toast {
+  position: fixed;
+  top: auto;
+  bottom: 24px;
+  border-radius: 12px;
+  z-index: 99;
+  display: none;
+  opacity: 1;
+}
+#portal .card:hover {
+  transform: none;
+}
+#portal .grid2 {
+  margin: 8px 0;
+}
+#portal .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  main.work {
+    max-width: 940px;
+    grid-template-columns: 390px minmax(0, 1fr);
+  }
+  #tree {
+    display: none;
+  }
+  #spec {
+    display: block;
+  }
+  header.top {
+    max-width: 940px;
+  }
+}
+@media (max-width: 785px) {
+  main.work {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 8px;
+    max-width: 440px;
+  }
+  header.top {
+    padding: 12px 10px 0;
+    max-width: 440px;
+  }
+  header.top h1 {
+    font-size: 18px;
+  }
+  .phone {
+    width: min(390px, 100%);
+    height: clamp(520px, calc(100svh - 135px), 770px);
+    padding: 7px;
+    border-radius: 35px;
+  }
+  .screen-host {
+    border-radius: 29px;
+  }
+  #spec {
+    max-height: none;
+    padding: 14px;
+  }
+  .tab {
+    padding: 4px 5px;
+  }
+  .tab.center .orb {
+    height: 34px;
+    width: 34px;
+  }
+  .btn.mini {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .tag {
+    font-size: 10px;
+  }
+}
 </style>
-</head>
-<body>
+    <style id="officestyle" media="not all">:root {
+  --line: #dedfd6;
+  --green: #165944;
+  --ink: #1d332c;
+  --low: #597067;
+  --light: #e2eee6;
+  --gold: #895421;
+  --paper: #f5f5ef;
+  --side: 204px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    15px/1.62 "PingFang SC",
+    "Microsoft Yahei",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+b,
+strong,
+h1,
+h2,
+h3 {
+  font-weight: 650;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 27px;
+  letter-spacing: 0.3px;
+}
+h2 {
+  font-size: 18px;
+}
+h3 {
+  font-size: 16px;
+}
+p {
+  color: var(--low);
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+small,
+.muted {
+  font-size: 13px;
+  color: var(--low);
+}
+a {
+  color: var(--green);
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea,
+a.action {
+  font: inherit;
+  background: #fffefb;
+  color: var(--ink);
+  border: 1px solid #cfd8d1;
+  padding: 8px 13px;
+  border-radius: 8px;
+  max-width: 100%;
+}
+button,
+a.action,
+select,
+summary {
+  cursor: pointer;
+}
+button,
+a.action {
+  font-size: 14px;
+  transition: background 0.15s;
+}
+button:hover,
+a.action:hover {
+  background: #e5f3e9;
+  border-color: var(--green);
+}
+button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.primary:hover {
+  background: #23765e;
+}
+.plain {
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  padding: 5px 7px;
+  font-weight: 600;
+}
+.bad {
+  color: #94422b;
+  background: #fff3ed;
+}
+.gold {
+  color: var(--gold);
+}
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--side);
+  background: #102f29;
+  color: #f5f6ef;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  overflow: auto;
+}
+.brand,
+.row,
+.bar,
+header,
+.actions,
+#tools,
+.step,
+.point {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.brand {
+  font-size: 25px;
+  padding: 6px 10px 22px;
+  color: #f1dca5;
+  font-family: serif;
+}
+.brand small {
+  font: 11px system-ui;
+  letter-spacing: 2px;
+  color: #bbceb8;
+}
+nav button,
+#user button {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 0;
+  background: transparent;
+  padding: 11px 13px;
+  color: #d9e6df;
+  font-size: 15px;
+  margin: 3px 0;
+}
+nav button.on,
+nav button:hover,
+#user button:hover {
+  color: #f6f5dc;
+  background: #295246;
+}
+nav small {
+  color: #90b4a6;
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 16px 13px 4px;
+}
+nav svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#user {
+  margin-top: auto;
+  padding: 18px 10px 0;
+  font-size: 14px;
+}
+#user small {
+  color: #a8cabe;
+}
+main {
+  margin-left: var(--side);
+}
+header,
+.bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header {
+  padding: 13px 3.5%;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+#tools {
+  flex-wrap: wrap;
+}
+#tools button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+article {
+  max-width: 1460px;
+  margin: auto;
+  padding: 24px 3.5% 52px;
+}
+article > .bar:first-child {
+  margin-bottom: 20px;
+}
+.hero {
+  padding: 26px 30px;
+  background:
+    linear-gradient(105deg, #f6f0e1 0%, #f6f0e1 35%, transparent 72%),
+    var(--art) right center/auto 100% no-repeat,
+    #f6f0e1;
+  border: 1px solid #e6dfcd;
+  border-radius: 15px;
+  margin-bottom: 18px;
+}
+.hero h1 {
+  font-family: "Songti SC", serif;
+  font-size: 32px;
+  line-height: 1.45;
+  margin: 5px 0;
+}
+.hero p {
+  max-width: 54%;
+  color: #455b4f;
+}
+.cols,
+.stats,
+.fields,
+.shelf {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 18px;
+}
+.shelf {
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+}
+section,
+.stat {
+  background: #fffefa;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 20px 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+section {
+  margin-bottom: 16px;
+}
+.stat {
+  padding: 14px 18px;
+}
+.stat b {
+  display: block;
+  font: 600 26px/1.4 system-ui;
+  margin-top: 3px;
+  letter-spacing: -0.6px;
+  color: var(--green);
+}
+.actions {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+section > .bar:first-child {
+  margin-bottom: 10px;
+}
+.rows > .bar,
+.point,
+.record {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+}
+.record p {
+  white-space: pre-wrap;
+}
+.bar > div {
+  min-width: 0;
+}
+.rows > .bar:first-child {
+  border-top: 0;
+}
+.rows > .bar:last-child {
+  padding-bottom: 0;
+}
+.tag {
+  display: inline-block;
+  color: var(--green);
+  background: var(--light);
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tag.wait {
+  color: #845321;
+  background: #f9ecd5;
+}
+.tag.bad {
+  color: #94422b;
+  background: #f9e4db;
+}
+.lane {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  align-items: center;
+  gap: 15px;
+  margin: 14px 0;
+}
+.lane > strong {
+  font-size: 16px;
+}
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.flow button {
+  flex: 1;
+  padding: 13px 4px;
+  background: #f4f7f3;
+  font-weight: 600;
+  border-color: #dbe3d9;
+}
+.flow button:hover {
+  background: var(--light);
+  border-color: var(--green);
+}
+.flow i {
+  color: #71867d;
+  font-style: normal;
+}
+.flow small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 3px;
+}
+label {
+  font-size: 13px;
+  display: block;
+  color: #476255;
+}
+label input,
+label textarea,
+label select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 15px;
+}
+textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+.fields {
+  margin: 14px 0;
+  gap: 12px;
+}
+.full {
+  grid-column: 1/-1;
+}
+dialog {
+  width: min(670px, 94vw);
+  max-height: 88vh;
+  padding: 25px;
+  background: #fffef9;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #10282080;
+}
+dialog > .bar {
+  margin-bottom: 16px;
+}
+#toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #17382f;
+  color: white;
+  border-radius: 9px;
+  padding: 10px 22px;
+  display: none;
+  z-index: 20;
+}
+#err {
+  color: #9b4326;
+  margin-top: 8px;
+}
+.paper {
+  max-width: 760px;
+  margin: 15px auto;
+  padding: 34px;
+  background: #fffdf5;
+}
+.paper p,
+.prose {
+  white-space: pre-wrap;
+  font:
+    18px/2 "Songti SC",
+    "SimSun",
+    serif;
+  color: #23352b;
+  margin: 17px 0;
+}
+.note {
+  margin: 12px 0;
+  padding: 13px 15px;
+  border-left: 3px solid #86a89a;
+  background: #f0f5f1;
+  color: #365447;
+  white-space: pre-wrap;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+th,
+td {
+  text-align: left;
+  font-size: 14px;
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: #f5f6f1;
+  color: var(--low);
+  font-weight: 500;
+}
+.scroll {
+  overflow: auto;
+}
+.book {
+  border-top: 4px solid #357460;
+  padding-top: 17px;
+}
+.book:nth-child(even) {
+  border-color: #be8a4f;
+}
+.book h2 {
+  margin: 10px 0;
+}
+.book p {
+  min-height: 48px;
+}
+.book .actions {
+  margin-top: 12px;
+}
+details {
+  margin-top: 15px;
+}
+summary {
+  color: var(--green);
+}
+.point {
+  align-items: flex-start;
+}
+.point b {
+  width: 75px;
+  flex: none;
+}
+.point span {
+  flex: 1;
+}
+.point small {
+  margin-left: auto;
+}
+@media (max-width: 1080px) {
+  :root {
+    --side: 166px;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand small {
+    display: none;
+  }
+  section {
+    padding: 15px;
+  }
+  .lane {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .stat b {
+    font-size: 23px;
+  }
+  .stats {
+    gap: 8px;
+  }
+  .hero {
+    background-size:
+      100%,
+      auto 90%;
+  }
+}
+@media (max-width: 850px) {
+  aside {
+    position: static;
+    width: auto;
+    padding: 8px 12px;
+  }
+  .brand {
+    padding: 0 4px 5px;
+    font-size: 20px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+  }
+  nav small,
+  #user {
+    display: none;
+  }
+  nav button {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+    margin: 0;
+    padding: 6px 12px;
+    gap: 6px;
+  }
+  main {
+    margin: 0;
+  }
+  .cols,
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero h1 {
+    font-size: 25px;
+  }
+  .hero {
+    padding: 17px;
+  }
+  .hero p {
+    font-size: 14px;
+  }
+  .flow {
+    gap: 4px;
+  }
+  .flow button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 680px) {
+  .cols,
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero {
+    background: #f6f0e1;
+  }
+  .hero p {
+    max-width: 100%;
+  }
+  .flow {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .flow button {
+    flex: 1 1 27%;
+  }
+  .flow i {
+    display: none;
+  }
+  .flow small {
+    font-size: 11px;
+  }
+  .paper {
+    padding: 18px;
+  }
+  header {
+    gap: 6px;
+  }
+  #crumb {
+    display: none;
+  }
+  article {
+    padding-top: 14px;
+  }
+  .stat {
+    padding: 11px;
+  }
+  .point {
+    flex-wrap: wrap;
+  }
+}
 
-<header class="top">
-  <div>
-    <div class="mt6"><span class="pill">综合业务系统 Demo</span><span class="pill gray">一套引擎 · 双轮驱动</span><span class="pill gray">本地演示 · 模拟数据</span></div>
-    <h1 style="font-size:24px;font-weight:700;margin-top:8px">择叙 ZEXU · 业务系统交互 Demo</h1>
-    <p class="tagline">读者端 · 创作端 · 引擎中枢 · B端交付 · 监管台 · 数据驾驶舱 —— 一条链路点到底</p>
-  </div>
-</header>
-
-<main class="work">
-  <!-- ① 导航树 -->
-  <aside id="nav" class="card">
+:root {
+  --art: url(data:image/svg+xml;base64,PHN2ZyBjbGFzcz0ibGlicmFyeSIgdmlld0JveD0iMCAwIDYyMCAyMDAiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8ZGVmcz4KPGxpbmVhckdyYWRpZW50IGlkPSJtaXN0Ij48c3RvcCBzdG9wLWNvbG9yPSIjZjZmMGUxIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiNmNmYwZTEiIHN0b3Atb3BhY2l0eT0iMCIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZHVzayIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjYjhjZWM0Ii8+PHN0b3Agb2Zmc2V0PSIuNjUiIHN0b3AtY29sb3I9IiNmYWU1YWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmMWJmNzgiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9IndhbGwiPjxzdG9wIHN0b3AtY29sb3I9IiNmNmYwZTEiLz48c3RvcCBvZmZzZXQ9Ii42NSIgc3RvcC1jb2xvcj0iI2YzZGRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2QzOWI1OSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ2xhc3MiIHgyPSIuMiIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM4M2FhODAiLz48c3RvcCBvZmZzZXQ9Ii40IiBzdG9wLWNvbG9yPSIjM2Y4MjY3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTc0NzM5Ii8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJicmFzcyI+PHN0b3Agc3RvcC1jb2xvcj0iIzc0NDYyNCIvPjxzdG9wIG9mZnNldD0iLjQ2IiBzdG9wLWNvbG9yPSIjZmZkZjhhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOTI2MzM0Ii8+PC9saW5lYXJHcmFkaWVudD4KPHJhZGlhbEdyYWRpZW50IGlkPSJsaWdodCI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZGM4NCIgc3RvcC1vcGFjaXR5PSIuNzkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmRjODQiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+CjxwYXR0ZXJuIGlkPSJwYXBlciIgd2lkdGg9IjE3IiBoZWlnaHQ9IjQiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxwYXRoIGQ9Ik0wIDFoMTVNNCAzaDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiM3ZTU5MzYiIHN0cm9rZS13aWR0aD0iLjYiIG9wYWNpdHk9Ii41Ii8+PC9wYXR0ZXJuPgo8cGF0dGVybiBpZD0icm93IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjU5IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHJlY3Qgd2lkdGg9IjEzMCIgaGVpZ2h0PSI2MCIgZmlsbD0iIzU0NDQzMiIvPjxnIHN0cm9rZT0iIzUyM2UyOCIgc3Ryb2tlLXdpZHRoPSIxIj4KPHJlY3QgeD0iMCIgeT0iMyIgd2lkdGg9IjEwIiBoZWlnaHQ9IjUwIiByeD0iMiIgZmlsbD0iI2IyNjA0MSIvPjxyZWN0IHg9IjExIiB5PSI4IiB3aWR0aD0iMTIiIGhlaWdodD0iNDUiIHJ4PSIyIiBmaWxsPSIjZTNhZTYxIi8+CjxyZWN0IHg9IjI0IiB5PSIxMSIgd2lkdGg9IjkiIGhlaWdodD0iNDIiIGZpbGw9IiM0Yzc4NjYiLz48cmVjdCB4PSIzNCIgeT0iNSIgd2lkdGg9IjgiIGhlaWdodD0iNDgiIGZpbGw9IiM5MTYxM2MiLz4KPHJlY3QgeD0iNDQiIHk9IjE0IiB3aWR0aD0iMTMiIGhlaWdodD0iMzkiIHJ4PSIxIiBmaWxsPSIjY2I3NzRkIi8+PHJlY3QgeD0iNTkiIHk9IjIwIiB3aWR0aD0iNiIgaGVpZ2h0PSIzMyIgZmlsbD0iI2UzYzQ4ZCIvPgo8cmVjdCB4PSI2NiIgeT0iNSIgd2lkdGg9IjExIiBoZWlnaHQ9IjQ4IiByeD0iMiIgZmlsbD0iIzMwNWM1MiIvPjxyZWN0IHg9Ijc4IiB5PSIxMiIgd2lkdGg9IjYiIGhlaWdodD0iNDEiIGZpbGw9IiNhOTcwNDAiLz4KPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTE1IDk2IDUzKSI+PHJlY3QgeD0iOTYiIHk9IjEzIiB3aWR0aD0iMTEiIGhlaWdodD0iNDAiIGZpbGw9IiNiNzRlMzYiLz48cGF0aCBkPSJNOTcgMTdoOU05NyAyMGg5TTk3IDQ3aDkiIHN0cm9rZT0iI2U3Yjc3NSIvPjwvZz4KPHJlY3QgeD0iMTA3IiB5PSIxNCIgd2lkdGg9IjExIiBoZWlnaHQ9IjM5IiBmaWxsPSIjYWQ4NDQzIi8+PHJlY3QgeD0iMTE5IiB5PSIzIiB3aWR0aD0iOSIgaGVpZ2h0PSI1MCIgZmlsbD0iIzM2NWU1NSIvPjwvZz4KPHBhdGggZD0iTTEgOWg4TTEgMTJoOE0xIDQ3aDhNMTIgMTNoMTBNMTIgMTZoMTBNMjYgMThoNU0zNSA5aDZNMzUgMTJoNk0zNSA0N2g2TTQ1IDIxaDExTTQ1IDQyaDExTTY3IDEwaDlNNjcgMTRoOU02NyA0MWg5TTY3IDQ2aDlNMTA4IDIwaDlNMTA4IDIzaDlNMTIwIDloN00xMjAgNDJoNyIgc3Ryb2tlPSIjZTdjMzgwIiBmaWxsPSJub25lIi8+CjxwYXRoIGQ9Ik0wIDUzSDEyOCIgc3Ryb2tlPSIjZmFjYjgzIiBzdHJva2Utd2lkdGg9IjIiLz48cmVjdCB5PSI1NSIgd2lkdGg9IjEyOCIgaGVpZ2h0PSI0IiBmaWxsPSIjYTI2YTNmIi8+PC9wYXR0ZXJuPgo8Y2xpcFBhdGggaWQ9ImFyY2giPjxwYXRoIGQ9Ik0yMzEgMTYxVjgxYTExMSAxMTEgMCAwIDEgMjIyIDB2ODBaIi8+PC9jbGlwUGF0aD4KPGcgaWQ9ImJvb2tsZXQiPjxyZWN0IHdpZHRoPSIxMzAiIGhlaWdodD0iMTciIHJ4PSIzIiBmaWxsPSJjdXJyZW50Q29sb3IiIHN0cm9rZT0iIzYwNDMyOSIvPgo8cGF0aCBkPSJNNyAzSDEyOVYxNEg3UTMgOCA3IDMiIGZpbGw9IiNmNWRmYWUiLz48cGF0aCBkPSJNOCA0SDEyOVYxNEg4WiIgZmlsbD0idXJsKCNwYXBlcikiLz48cGF0aCBkPSJNMCAySDQxVjE1SDBaIiBmaWxsPSJjdXJyZW50Q29sb3IiLz48cGF0aCBkPSJNNSAydjEzTTkgMnYxM00zMyAydjEzTTM2IDJ2MTMiIHN0cm9rZT0iI2VjYzg4NyIvPjxwYXRoIGQ9Ik0xNyA4aDEwIiBzdHJva2U9IiNlY2M4ODciIHN0cm9rZS13aWR0aD0iMiIvPjwvZz4KPGcgaWQ9ImxlYWYiPjxwYXRoIGQ9Ik0wIDBRLTIxLTgtMTgtMjlRMS0xOCAwIDAiIGZpbGw9ImN1cnJlbnRDb2xvciIvPjxwYXRoIGQ9Ik0wIDBMLTE1LTI0IiBzdHJva2U9IiNlMmM0OGEiIHN0cm9rZS13aWR0aD0iLjY1Ii8+PC9nPgo8ZmlsdGVyIGlkPSJncmFpbiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9Ii42NyIgbnVtT2N0YXZlcz0iMyIgc3RpdGNoVGlsZXM9InN0aXRjaCIvPjwvZmlsdGVyPgo8L2RlZnM+CjxwYXRoIGZpbGw9InVybCgjd2FsbCkiIGQ9Ik0wIDBoNjIwdjIwMEgweiIvPgo8cGF0aCBkPSJNMTk3IDE1OVY3OGExNDQgMTQ0IDAgMCAxIDI4OCAwdjgxWiIgZmlsbD0iI2MzOTE1NiIvPgo8cGF0aCBkPSJNMjA0IDE2MFY3OEExMzcgMTM3IDAgMCAxIDQ3OCA3OHY4MloiIGZpbGw9IiNmZmVkYmMiIHN0cm9rZT0iIzllNzU0NSIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxwYXRoIGQ9Ik0yMTcgMTU4VjgxYTEyNSAxMjUgMCAwIDEgMjUwIDB2NzciIHN0cm9rZT0iI2I0ODA0YiIgc3Ryb2tlLXdpZHRoPSI1IiBmaWxsPSIjOGQ2OTQ0Ii8+CjxnIGNsaXAtcGF0aD0idXJsKCNhcmNoKSI+CjxyZWN0IHg9IjIyMCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxNzAiIGZpbGw9InVybCgjZHVzaykiLz4KPGNpcmNsZSBjeD0iMzAzIiBjeT0iNTMiIHI9IjI4IiBmaWxsPSIjZmZmYWUwIi8+CjxwYXRoIGQ9Ik0yMTIgNDRRMjMwIDM4IDI1NCAzOVQzMDUgNDNNMzI3IDY0cTM5LTExIDgxLTJsMzIgMU0zNjggMjlxMjgtNiA0OS0zbDEyIDMiIGZpbGw9IiNmZmY5ZGYiIG9wYWNpdHk9Ii45Ii8+CjxwYXRoIGQ9Ik0yMTAgMTA4bDI1LTcgMzUgNiAyOC0xNiAyNSAxMSA0MC0yMCAzMiAxMyAyOS0xMyAzOCA4djc0SDIxMCIgZmlsbD0iI2E1YWE4NSIvPgo8ZyBmaWxsPSIjODM4YjczIj48cGF0aCBkPSJNMjMwIDE2M3YtNDloMTVWOTZsMTUtOCAxNSA4djE4aDI4Vjg1aDdWNzFsNy0xNyA3IDE3djE0aDZ2MjRoMTNWOTFsMTctOCAxNSA4djE0aDE4Vjk0aDE1di03aDI2VjY4aDI3djk0Ii8+PHBhdGggZD0iTTI1MiAxMTR2LTQwaDJ2NDBtNjItNTR2LTE2aDF2MTYiLz48L2c+CjxwYXRoIGQ9Ik0yNDQgMTI0aDE5OXY0NkgyNDRaIiBmaWxsPSIjNTQ2YzVjIi8+PHBhdGggZD0iTTI1MSAxMDFoMTlNMzExIDc4aDEyTTMwOSA5MGgxN00zNDcgOThoMjNNMzYzIDExMGgyMU00MTQgOTVoMjciIHN0cm9rZT0iI2YwY2U4YyIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtZGFzaGFycmF5PSIzIDUiLz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWI2MTRiIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMjYyIDUzcTUtMiA5IDMgMS02IDctOE0zMjMgMzFxNC0xIDcgMiAzLTUgOC01TTM1MiA0MnE0LTEgNiAyIDMtNSA4LTUiLz48L2c+CjxwYXRoIGQ9Ik0yMjkgODBINDU1TTM0Mi0yMFYxNjVNMjY3IDFMMzQyIDgwIDQyMSAwTTI3NiA4MHY4ME00MTMgODB2ODAiIHN0cm9rZT0iIzg5Njc0NCIgc3Ryb2tlLXdpZHRoPSI1IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTIyOSA3OUg0NTVNMzQwIDBWMTY1TTI3NCA3OXY4ME00MTEgNzl2ODAiIHN0cm9rZT0iI2ZmZDM4YSIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPC9nPgo8cGF0aCBmaWxsPSJ1cmwoI3JvdykiIGQ9Ik00ODYtMmgxMzR2MTY3SDQ4NnpNNzIgMGgxMTl2MTUxSDcyeiIvPgo8cGF0aCBkPSJNNDc4IDBoMTF2MTY2aC0xMXpNNTc0IDBoOXYxNjZoLTl6TTE4NCAwaDEwdjE2NmgtMTBaIiBmaWxsPSIjOGY2MDM3IiBzdHJva2U9IiM2YzQ2MjgiLz4KPHBhdGggZD0iTTQ3OSAwdjE2Nk01NzUgMHYxNjZNMTkxIDB2MTY2IiBzdHJva2U9IiNlY2M2OGIiIHN0cm9rZS13aWR0aD0iMiIvPgo8cGF0aCBkPSJNNjggMTQ1SDYyMFYyMDBINjh6IiBmaWxsPSIjYTQ2OTNiIi8+PHBhdGggZD0iTTU4IDE0N0g2MjB2NTNINTh6IiBmaWxsPSIjZTRiMTZlIi8+CjxwYXRoIGQ9Ik0xNjUgMTU1aDQxMk0yODUgMTY5aDE1N00xNTIgMTg4aDcwTTQwOCAxODRoMjEyTTUxMCAxOTNoMTAwIiBzdHJva2U9IiM5NDVlMzQiIG9wYWNpdHk9Ii42Ii8+CjxlbGxpcHNlIGN4PSIzNjIiIGN5PSIxNjYiIHJ4PSIyMjkiIHJ5PSIxMyIgZmlsbD0iIzc0NDEyNCIgb3BhY2l0eT0iLjM4Ii8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQzNiAxNDUpIHJvdGF0ZSgyKSIgY29sb3I9IiMzMTU4NDciPjx1c2UgaHJlZj0iI2Jvb2tsZXQiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQyNCAxMjcpIHJvdGF0ZSgxKSIgY29sb3I9IiM5ODQzMmUiPjx1c2UgaHJlZj0iI2Jvb2tsZXQiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ0MCAxMTMpIHJvdGF0ZSgtMikgc2NhbGUoLjkgLjk2KSIgY29sb3I9IiM3MDQ4MzUiPjx1c2UgaHJlZj0iI2Jvb2tsZXQiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4NyAxNTYpIHJvdGF0ZSgtMikiPjxlbGxpcHNlIGN4PSIwIiBjeT0iMSIgcng9IjQ4IiByeT0iOCIgZmlsbD0iIzU3MzgyMCIvPjxwYXRoIGQ9Ik0tNDIgMFEtNDAtNy0yMC04SDIwUTQwLTcgNDIgMFEwIDctNDIgMCIgZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzUxM2UyNiIvPjxwYXRoIGQ9Ik0tMjMtNlEtNS0xMC01LTIwSDVRNS0xMCAyMy02WiIgZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzU4NDEyNSIvPjxyZWN0IHg9Ii00IiB5PSItOTIiIHdpZHRoPSI4IiBoZWlnaHQ9Ijc1IiBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjNmU1MDMwIi8+PGVsbGlwc2UgY3k9Ii0yMiIgcng9IjgiIHJ5PSI0IiBmaWxsPSIjYWM3MTNhIi8+PC9nPgo8cGF0aCBkPSJNMjMyIDYzTDEzMyAxODBINDA5TDMzNyA2M1oiIGZpbGw9InVybCgjbGlnaHQpIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4MyA2MCkiPjxwYXRoIGQ9Ik0tNTggNkMtNTgtMjQtMzItMzUtMTktMzVIMzBRNTMtMzMgNTYgNloiIGZpbGw9InVybCgjZ2xhc3MpIiBzdHJva2U9IiMyYzRjMzkiIHN0cm9rZS13aWR0aD0iMiIvPgo8cGF0aCBkPSJNLTQ4LTdRLTM3LTMyLTEzLTMxTDE5LTMxUTktMTkgNS04WiIgZmlsbD0iI2U4ZWRkMCIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTS01NyAzUS04LTMgNTYgMyIgc3Ryb2tlPSIjZjFiNDUxIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiLz4KPGVsbGlwc2UgY3k9IjYiIHJ4PSI1OCIgcnk9IjYiIHN0cm9rZT0iIzlhNmYzOCIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSIjZmZmNmJmIi8+PHBhdGggZD0iTTQxIDl2MzMiIHN0cm9rZT0iIzg4NTQyYyIgc3Ryb2tlLWRhc2hhcnJheT0iMiAxIi8+PGNpcmNsZSBjeD0iNDEiIGN5PSI0NCIgcj0iMi41IiBmaWxsPSIjOWQ2OTMzIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1NDMgMTUxKSI+PHBhdGggZD0iTTQyIDVRMTYtMTMtMTAtNDZNNDIgNVEzNC00MCA0Ni03NE00MiA1UTM2LTM4IDctNzRNNDIgNVE0Ny0yNCA3Ny01MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDc1YTM3IiBzdHJva2Utd2lkdGg9IjIiLz4KPGcgY29sb3I9IiM1Njc4NTAiPjx1c2UgaHJlZj0iI2xlYWYiIHg9IjIiIHk9Ii0zMSIvPjx1c2UgaHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM5IC0zNikgcm90YXRlKDYzKSIvPjx1c2UgaHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ4IC0zNikgcm90YXRlKDEwOSkiLz48dXNlIGhyZWY9IiNsZWFmIiB4PSIxNiIgeT0iLTYyIi8+PHVzZSBocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDcgLTcxKSByb3RhdGUoMzgpIi8+PC9nPjxnIGNvbG9yPSIjMzE1ZjQ5Ij48dXNlIGhyZWY9IiNsZWFmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MSAtMTgpIHJvdGF0ZSgtMzIpIi8+PHVzZSBocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgLTQxKSByb3RhdGUoMTYpIi8+PHVzZSBocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggLTMyKSByb3RhdGUoLTQwKSIvPjx1c2UgaHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYzIC0zMSkgcm90YXRlKDYwKSIvPjwvZz4KPHBhdGggZD0iTTktMjRINjhMNjEgMjJRMzggMzAgMTYgMjJaIiBmaWxsPSIjYWE1NzM3IiBzdHJva2U9IiM3NjQ1MjgiLz48cGF0aCBkPSJNMTEtMjRoMzRsLTYgNDhIMTZaIiBmaWxsPSIjY2U3ODQ1Ii8+PHJlY3QgeD0iNiIgeT0iLTI3IiB3aWR0aD0iNjUiIGhlaWdodD0iOSIgcng9IjEiIGZpbGw9IiNlMDk5NjIiIHN0cm9rZT0iIzg1NDUyNyIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzY1IDE3NSkgcm90YXRlKC01KSI+PHBhdGggZD0iTS0xMTkgNEwtNzItNDJIODVMMTIzIDggMCAxNloiIGZpbGw9IiM3NTNhMjkiIHN0cm9rZT0iIzVjNDAyOCIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZD0iTS0xMTAgMUwtNzMtNDNRLTIyLTUxIDAtMzIgMzUtNTAgODItNDFMMTE3IDVRNTItMiAwIDEyUS01OC0yLTExMCAxIiBmaWxsPSIjZGRiYjgxIiBzdHJva2U9IiM4YzY0M2QiLz48cGF0aCBkPSJNLTEwMy00TC02OS00N1EtMjgtNTMgMC0zNFEyMC01MSA3OC00NkwxMTAgMFE1MC04IDAgOFEtNTItOC0xMDMtNFoiIGZpbGw9IiNmZmYxYzkiIHN0cm9rZT0iIzk4NzE0MCIvPgo8cGF0aCBkPSJNMC0zNFEtMy0zIDAgOCIgc3Ryb2tlPSIjYWY4NDUxIiBmaWxsPSJub25lIi8+PHBhdGggZD0iTS0xMy0zMlEtMzQtNDEtNjctMzhNLTE0LTI4US0zOS0zOC02OS0zNE0tMTYtMjRRLTM5LTMzLTcyLTMwTS0xNy0yMFEtNDMtMjktNzUtMjZNLTE4LTE2US00NS0yNS03OC0yMk0tMjAtMTJRLTQzLTIwLTgxLTE4TTE3LTMyUTM4LTQwIDY4LTM3TTE3LTI4UTQzLTM2IDcyLTMzTTE4LTI0UTQwLTMyIDc2LTI5TTE4LTIwUTM5LTI4IDc5LTI1TTIwLTE2UTQ0LTI0IDgzLTIxTTIxLTEyUTQ1LTIwIDg2LTE3IiBmaWxsPSJub25lIiBzdHJva2U9IiNiZDk3NjIiIHN0cm9rZS13aWR0aD0iMS42Ii8+CjxwYXRoIGQ9Ik0tNDUtNGwtNyAyNCA5LTQgNCA1IDQtMjMiIGZpbGw9IiNiMjRhMzAiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ3NSAxNjEpIHJvdGF0ZSg2KSI+PHJlY3Qgd2lkdGg9Ijc5IiBoZWlnaHQ9IjMyIiBmaWxsPSIjZjllNmJmIiBzdHJva2U9IiM5ODYyM2MiLz48cGF0aCBkPSJNMCAzMkwzNiAxMSA3OSAzMk0wIDBMMzggMjEgNzkgMCIgZmlsbD0iI2ZmZjFkMiIgc3Ryb2tlPSIjYjQ4NjUzIi8+PGNpcmNsZSBjeD0iMzgiIGN5PSIxOSIgcj0iNiIgZmlsbD0iI2E2NDAyNyIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMTkiIHI9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q1ODc1OCIvPjwvZz4KPHJlY3Qgd2lkdGg9IjYyMCIgaGVpZ2h0PSIyMDAiIGZpbHRlcj0idXJsKCNncmFpbikiIG9wYWNpdHk9Ii4xMiIgc3R5bGU9Im1peC1ibGVuZC1tb2RlOm11bHRpcGx5Ii8+CjxyZWN0IHdpZHRoPSI2MjAiIGhlaWdodD0iMjAwIiBmaWxsPSJ1cmwoI21pc3QpIi8+PC9zdmc+Cg==);
+}
+#trace {
+  max-width: min(340px, 80vw);
+}
+form .bad {
+  margin-left: 10px;
+}
+.scroll td {
+  white-space: normal;
+  min-width: 76px;
+  overflow-wrap: anywhere;
+  max-width: 310px;
+}
+.scroll td:first-child {
+  min-width: 64px;
+}
+header {
+  flex-wrap: wrap;
+}
+#tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar h1 {
+    font-size: 24px;
+  }
+  .bar .actions {
+    margin-top: 4px;
+  }
+  #tools {
+    gap: 4px;
+  }
+  .actions button {
+    font-size: 13px;
+  }
+}
+</style>
+  <style>#portal{--navy:#213857;--blue:#315fc1;--green:#176352;--accent:var(--blue);--sub:#615e58}
+#portal header.top{max-width:1220px}
+#portal .startline{margin:9px 0 16px;border-left:3px solid #87a4df;padding:0 12px}
+#portal .startline p{font-size:13px;line-height:1.65}
+#portal .startline .btn{padding:6px 14px;font-size:13px}
+#portal .switcher{display:flex;background:#efede8;border-radius:13px;padding:4px;gap:3px}
+#portal .switcher button,#portal .phase{cursor:pointer;flex:1;border:0;background:none;padding:8px 2px;font:600 13px/1.4 inherit;font-family:inherit;font-size:13px;color:#665f55;border-radius:10px}
+#portal .switcher button[aria-pressed=true]{background:white;color:var(--blue);font-weight:700;box-shadow:0 2px 5px #37302b18}
+#portal .projectTitle,#portal .dispatch,#portal .flowTitle,#portal .forkHead,#stepHint>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#portal .projectTitle{margin:15px 0 10px}
+#portal .projectTitle h2{font-size:20px;overflow-wrap:anywhere;line-height:1.4;margin:3px 0}
+#portal .projectTitle p,#portal .flowTitle span{font:12px/1.5 ui-monospace,monospace;color:var(--sub)}
+#portal .dispatch{background:#e9effc;padding:15px;border-radius:15px;color:var(--navy)}
+#portal .dispatch b,#portal .flowTitle strong,#portal .forkHead{font-size:14px}
+#portal .dispatch .sm{font-size:13px;color:#3c516c;margin:4px 0 0;line-height:1.65;overflow-wrap:anywhere}
+#portal .dispatch button{flex:none;font-size:13px;margin:0}
+#portal .flowTitle{margin:18px 0 9px}
+#portal .flowMap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px 15px}
+#portal .phase{display:grid;justify-items:center;gap:3px;background:#f3f1ed;position:relative;padding:8px 0;font-size:12px;line-height:1.5}
+#portal .phase span{font:600 11px/1.4 ui-monospace,monospace;opacity:.8}
+#portal .phase.here{background:var(--blue);color:white;box-shadow:0 3px 10px #23499b28}
+#portal .phase.finished{background:#e0f2ed;color:var(--green)}
+#portal .phase:hover{outline:1px solid var(--blue)}
+#portal .phase:not(:last-child):after{content:"→";color:#918b82;position:absolute;right:-15px;width:15px;top:calc(50% - 10px);font-size:13px}
+#portal .phase:nth-child(4):after{content:"↓";top:100%;right:calc(50% - 7px)}
+#portal .phase:nth-child(5){grid-area:2/4}
+#portal .phase:nth-child(6){grid-area:2/3}
+#portal .phase:nth-child(7){grid-area:2/2}
+#portal .phase:nth-child(n+5):not(:last-child):after{content:"←";right:auto;left:-15px}
+#portal .fork{margin:16px 0 10px;padding:13px;border-radius:14px;border:1px solid #e4e0d7;background:#ffffffb3}
+#portal .forkBody{display:grid;grid-template-columns:auto 7% 1fr;align-items:center;font-size:12px;margin:9px 0}
+#portal .forkBody>div:first-child{background:#ebe9e3;border-radius:8px;padding:8px}
+#portal .forkBody svg{width:100%;height:68px;color:#a9a399}
+#portal .branches{display:grid;gap:6px}
+#portal .branches>div{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;gap:3px;background:#e8eef9;color:var(--navy);border-radius:8px}
+#portal .branches .broken{background:#fbe8e1;color:#973f2d}
+#portal .branches .fixed{background:#def3e9;color:var(--green)}
+#portal .branches .selected{outline:2px solid currentColor}
+#portal .fork .xs,#portal .webPages .xs{line-height:1.6;color:var(--sub);font-size:12px}
+#portal .footTools{display:flex;gap:4px;flex-wrap:wrap}
+#portal .webPages{padding:12px 0 0;margin-top:12px;border-top:1px solid #e8e2da;font-size:12px;color:var(--sub)}
+#portal .webPages a{color:var(--blue);text-decoration:none;margin-right:12px}
+#portal .webPages p{margin-top:6px}
+#portal #stepHint{display:none}
+@media(max-width:1100px){#portal header.top{max-width:940px}}
+@media(max-width:785px){
+#portal header.top{max-width:440px;padding-top:10px;gap:5px}
+#portal #stepHint{display:block;max-width:440px;padding:0 12px;margin:auto}
+#portal #stepHint div{background:#e6edfe;padding:3px 8px;border-radius:12px;margin-top:6px}
+#portal #stepHint p{color:var(--navy)}
+#portal main.work{padding-top:9px;gap:12px}
+#portal .phone{margin:auto;height:clamp(470px,calc(100svh - 194px),750px)}
+#portal .dispatch{flex-wrap:wrap}
+#portal .projectTitle h2{font-size:17px}
+#portal .phase{font-size:11px}
+#portal .flowMap{column-gap:14px}
+#portal .forkBody{font-size:11px}
+#portal #spec{margin-bottom:22px}
+#portal .branches>div{padding:6px}
+}
+</style></head>
+  <body>
+  <div id="portal">
+  <header class="top">
+  <div><div class="pill">择叙工作台　/　业务演练</div><span class="pill gray" id="who">课堂演练</span>
+  <h1>择叙 ZEXU · 互动叙事业务系统</h1></div>
+  <div id="tools2"></div></header>
+  <div id="stepHint"></div>
+  <main class="work">
+  <aside id="tree" class="card">
     <div class="nav-label">读者端 · ToC</div>
-    <div data-nav="s-home" class="nav-item" onclick="navGo('s-home')"><svg><use href="#i-home"/></svg>阅读首页</div>
-    <div data-nav="s-story" class="nav-item" onclick="navGo('s-story')"><svg><use href="#i-book"/></svg>故事详情</div>
-    <div data-nav="s-reader" class="nav-item" onclick="navGo('s-reader')"><svg><use href="#i-play"/></svg>互动阅读器</div>
-    <div data-nav="s-ending" class="nav-item" onclick="navGo('s-ending')"><svg><use href="#i-flag"/></svg>结局与选择史</div>
+    <div data-nav="s-home" class="nav-item"><svg><use href="#i-home"/></svg>阅读首页</div>
+    <div data-nav="s-story" class="nav-item"><svg><use href="#i-book"/></svg>故事详情</div>
+    <div data-nav="s-reader" class="nav-item"><svg><use href="#i-play"/></svg>互动阅读器</div>
+    <div data-nav="s-ending" class="nav-item"><svg><use href="#i-flag"/></svg>结局与选择史</div>
     <div class="nav-label">创作端 · 作者</div>
-    <div data-nav="s-author" class="nav-item" onclick="navGo('s-author')"><svg><use href="#i-feather"/></svg>创作工作台</div>
-    <div data-nav="s-nodes" class="nav-item" onclick="navGo('s-nodes')"><svg><use href="#i-branch"/></svg>剧情节点编辑</div>
+    <div data-nav="s-author" class="nav-item"><svg><use href="#i-feather"/></svg>创作工作台</div>
+    <div data-nav="s-nodes" class="nav-item"><svg><use href="#i-branch"/></svg>剧情节点编辑</div>
     <div class="nav-label">引擎中枢</div>
-    <div data-nav="s-engine" class="nav-item" onclick="navGo('s-engine')"><svg><use href="#i-ai"/></svg>引擎总览与监控</div>
+    <div data-nav="s-engine" class="nav-item"><svg><use href="#i-ai"/></svg>状态与分支检查</div>
     <div class="nav-label">B端交付系统</div>
-    <div data-nav="s-delivery" class="nav-item" onclick="navGo('s-delivery')"><svg><use href="#i-board"/></svg>交付总览</div>
-    <div data-nav="s-feedback" class="nav-item" onclick="navGo('s-feedback')"><svg><use href="#i-doc"/></svg>测试反馈看板</div>
-    <div data-nav="s-accept" class="nav-item" onclick="navGo('s-accept')"><svg><use href="#i-check"/></svg>路线复测与签收</div>
+    <div data-nav="s-delivery" class="nav-item"><svg><use href="#i-board"/></svg>校友会委托</div>
+    <div data-nav="s-feedback" class="nav-item"><svg><use href="#i-doc"/></svg>测试反馈看板</div>
+    <div data-nav="s-accept" class="nav-item"><svg><use href="#i-check"/></svg>路线复测与签收</div>
     <div class="nav-label">监管台 · 合规</div>
-    <div data-nav="s-admin" class="nav-item" onclick="navGo('s-admin')"><svg><use href="#i-shield"/></svg>本地监管后台</div>
+    <div data-nav="s-admin" class="nav-item"><svg><use href="#i-shield"/></svg>内容审核与发布</div>
     <div class="nav-label">数据中台</div>
-    <div data-nav="s-cockpit" class="nav-item" onclick="navGo('s-cockpit')"><svg><use href="#i-chart"/></svg>经营驾驶舱</div>
-    <div class="hr"></div>
-    <p class="xs" style="padding:0 8px;line-height:1.6">主链路：读者选择 → 代价系统 → 结局回溯 → 试读发现缺陷 F03 → 修正 N04 → 升版复测 → 签收 → 数据沉淀</p>
-  </aside>
-
-  <!-- ② 手机外框 -->
-  <div class="phone">
-    <div class="screen-host" id="screenHost">
-
-      <!-- ===== 首页 ===== -->
-      <section class="screen" id="s-home">
-        <div class="row mt6">
-          <div><div class="h2s">晚上好，小叙</div><p class="xs">今晚适合读一个短篇 · 连续阅读 6 天</p></div>
-          <div class="icb" onclick="toast('消息中心（演示）')"><svg><use href="#i-bell"/></svg></div>
-        </div>
-        <div class="g mt10" onclick="go('s-story')" style="cursor:pointer;background:linear-gradient(120deg,#DCE9FF,#F3E8FF)">
-          <span class="tag b">今日一叙</span>
-          <div class="h1s mt6">旧图书馆的最后一封信</div>
-          <p class="sm">校园悬疑 · 双路线 · 状态引擎驱动。世界有记忆，选择有重量。</p>
-          <button class="btn mini mt10" onclick="event.stopPropagation();startRead('V1.1')">立即开读</button>
-        </div>
-        <div class="mt10">
-          <span class="chip on" onclick="pickCat(this)">全部</span><span class="chip" onclick="pickCat(this)">悬疑</span><span class="chip" onclick="pickCat(this)">情感</span><span class="chip" onclick="pickCat(this)">文旅</span><span class="chip" onclick="pickCat(this)">教育</span>
-        </div>
-        <div class="g" onclick="go('s-story')" style="cursor:pointer"><div class="row"><b class="h2s">雨夜试读</b><span class="tag gr">9.2 分</span></div><p class="sm">悬疑 · 一场暴雨里的三个版本</p></div>
-        <div class="g" onclick="toast('《第三十一声》：演示占位')" style="cursor:pointer"><div class="row"><b class="h2s">第三十一声</b><span class="tag gr">8.8 分</span></div><p class="sm">都市奇幻 · 以声音纪念告别</p></div>
-      </section>
-
-      <!-- ===== 故事详情 ===== -->
-      <section class="screen" id="s-story">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>故事详情</b></div>
-        <div class="g" style="background:linear-gradient(135deg,#DCE9FF,#F3E8FF)">
-          <div class="h1s">旧图书馆的最后一封信</div>
-          <p class="sm">闭馆倒计时第三天，你在还书箱里发现一封没有署名的信。要赶在闭馆前送出它，你只来得及做一件事。</p>
-          <div class="mt6"><span class="tag b">状态引擎</span> <span class="tag m">文风一致</span> <span class="tag p">选择有重量</span></div>
-        </div>
-        <div class="g">
-          <div class="row"><b class="h2s">两条路线</b><span class="xs">由图数据库校验进入条件</span></div>
-          <p class="sm mt6">A · 向值班员借钥匙 → 持钥匙到达 17 号柜前<br/>B · 翻旧借阅册 → 知收信人但无钥匙</p>
-        </div>
-        <button class="btn" style="width:100%" onclick="startRead('V1.1')">开始阅读（当前版本 V1.1）</button>
-        <div class="mt10"><button class="btn ghost mini" onclick="startRead('V1.0')">体验 V1.0 缺陷版</button></div>
-      </section>
-
-      <!-- ===== 互动阅读器 ===== -->
-      <section class="screen" id="s-reader">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>互动阅读</b>
-          <span id="rdVer" class="tag b" style="margin-left:auto">V1.1</span>
-          <div class="icb" onclick="startRead(state.story?state.story.version:'V1.1')"><svg><use href="#i-refresh"/></svg></div>
-        </div>
-        <div id="rdStatus"></div>
-        <div id="rdBody"></div>
-      </section>
-
-      <!-- ===== 结局与选择史 ===== -->
-      <section class="screen" id="s-ending">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>结局与选择史</b></div>
-        <div id="endBody"></div>
-      </section>
-
-      <!-- ===== 创作工作台 ===== -->
-      <section class="screen" id="s-author">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>创作工作台</b></div>
-        <div class="g"><div class="row"><b class="h2s">旧图书馆的最后一封信</b><span id="auVer" class="tag b">V1.0</span></div>
-          <div class="grid2 mt10">
-            <div class="stat"><b>72%</b><p>完读率</p></div>
-            <div class="stat"><b>1,284</b><p>读者数</p></div>
-          </div>
-          <p class="xs mt10">读者选择分布</p>
-          <div class="bar"><i style="width:58%"></i></div><p class="xs mt6">A 借钥匙 58% · B 查借阅卡 42%</p>
-        </div>
-        <div class="g" onclick="go('s-nodes')" style="cursor:pointer"><div class="row"><b class="h2s">剧情节点编辑</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">维护进入条件 / 状态变化 / 跳转规则</p></div>
-        <div class="g" onclick="toast('风格 DNA：一致性评分 92（演示）')" style="cursor:pointer"><div class="row"><b class="h2s">风格 DNA</b><span class="tag m">一致 92</span></div><p class="sm">文风参数滑杆，保证多版本文风统一</p></div>
-        <div class="g" onclick="toast('代价系统：选择 → 状态 → 后果（见节点表）')" style="cursor:pointer"><div class="row"><b class="h2s">代价系统</b><span class="tag p">选择有重量</span></div><p class="sm">每个选择都记录代价与后果，48.6% 问卷用户想要「选择史」</p></div>
-        <div class="g" onclick="navGo('s-admin')" style="cursor:pointer"><div class="row"><b class="h2s">投稿监管台</b><span class="tag gr">导出投稿 JSON</span></div><p class="sm">导出后在监管后台导入，进入待审核队列</p></div>
-      </section>
-
-      <!-- ===== 剧情节点编辑 ===== -->
-      <section class="screen" id="s-nodes">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>剧情节点 · ZX-01</b></div>
-        <div id="nodeList"></div>
-      </section>
-
-      <!-- ===== 引擎总览与监控 ===== -->
-      <section class="screen" id="s-engine">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>引擎中枢</b></div>
-        <div class="g"><div class="row"><b class="h2s">引擎健康度</b><span class="tag m">98.2</span></div>
-          <svg viewBox="0 0 320 90" style="width:100%;margin-top:8px">
-            <polyline class="draw" points="0,70 40,62 80,66 120,48 160,52 200,36 240,40 280,26 320,20" fill="none" stroke="#4A7CFF" stroke-width="2.5" stroke-linecap="round"/>
-          </svg>
-          <div class="grid2 mt6">
-            <div class="stat"><b>12.4万</b><p>今日 API 调用</p></div>
-            <div class="stat"><b>1.8s</b><p>单次生成响应</p></div>
-          </div>
-        </div>
-        <div class="g"><b class="h2s">三大核心能力</b>
-          <p class="sm mt6">· 状态引擎 —— 世界有记忆：角色状态快照 + 事件时间线持久化<br/>· 风格 DNA —— 文风一致：微调参数与一致性评分监控<br/>· 代价系统 —— 选择有重量：图结构表达分支与后果</p>
-        </div>
-        <div class="g"><b class="h2s">GPU 算力池</b>
-          <div class="bar mt6"><i style="width:76%"></i></div>
-          <p class="xs mt6">当前利用率 76% · 高峰弹性扩容 +2 实例 · 单次推理成本 ¥0.042</p>
-          <button class="btn ghost mini mt10" onclick="toast('已触发弹性扩容 +2 GPU 实例（演示）')">模拟高峰扩容</button>
-        </div>
-        <div class="g"><b class="h2s">API 网关 · 双线复用</b>
-          <p class="sm mt6">ToB 交付与 ToC 平台经统一网关调用同一引擎 —— 一套引擎、双轮驱动。</p>
-        </div>
-      </section>
-
-      <!-- ===== 交付总览 ===== -->
-      <section class="screen" id="s-delivery">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>交付总览 · B 端</b></div>
-        <div class="grid2">
-          <div class="stat"><b id="dSt1">2</b><p>测试中</p></div>
-          <div class="stat"><b id="dSt2">2</b><p>修改中</p></div>
-          <div class="stat"><b id="dSt3">0</b><p>待复测</p></div>
-          <div class="stat"><b id="dSt4">12</b><p>已完成</p></div>
-        </div>
-        <div class="g mt10" onclick="go('s-nodes')" style="cursor:pointer">
-          <div class="row"><b class="h2s">ZX-01 旧图书馆的最后一封信</b><span id="dTag" class="tag b">测试中</span></div>
-          <p class="sm mt6">需求方：校友会读书节筹备组 · 版本 <b id="dVer">V1.0</b> · 高优先级未关闭 <b id="dHi">0</b></p>
-          <p class="xs mt6">交付条件：两条路线均通过，且无未关闭的高优先级反馈</p>
-        </div>
-        <div class="g" onclick="navGo('s-feedback')" style="cursor:pointer"><div class="row"><b class="h2s">测试反馈看板</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">待处理 / 处理中 / 待复测 / 已关闭 四栏流转</p></div>
-        <div class="g" onclick="navGo('s-accept')" style="cursor:pointer"><div class="row"><b class="h2s">路线复测与签收</b><svg style="width:16px;height:16px;color:var(--sub)"><use href="#i-right"/></svg></div><p class="sm">负责人据此判断能否签收交付</p></div>
-        <div class="g" onclick="navGo('s-cockpit')" style="cursor:pointer"><div class="row"><b class="h2s">经营驾驶舱</b><span class="tag gr">数据中台</span></div><p class="sm">交付沉淀数据，反哺定价与内容决策</p></div>
-      </section>
-
-      <!-- ===== 反馈看板 ===== -->
-      <section class="screen" id="s-feedback">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>测试反馈 · ZX-01</b></div>
-        <div id="fbList"></div>
-        <button class="btn ghost" style="width:100%" onclick="toast('反馈表单（演示）：填节点/版本/类型/复现说明后提交')">＋ 提交新反馈</button>
-      </section>
-
-      <!-- ===== 路线复测与签收 ===== -->
-      <section class="screen" id="s-accept">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>路线复测与签收</b></div>
-        <div id="accBody"></div>
-      </section>
-
-      <!-- ===== 监管台 ===== -->
-      <section class="screen" id="s-admin">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>本地监管后台</b></div>
-        <div id="admBody"></div>
-        <p class="xs" style="text-align:center">对应真实本地服务 127.0.0.1:8766/admin · 仅本机访问 · SQLite 存储 · 会话 8 小时</p>
-      </section>
-
-      <!-- ===== 经营驾驶舱 ===== -->
-      <section class="screen" id="s-cockpit">
-        <div class="backbar"><div class="icb" onclick="back()"><svg><use href="#i-left"/></svg></div><b>经营驾驶舱</b></div>
-        <div class="g"><div class="row"><b class="h2s">双线营收（万元）</b><span class="tag m">第二阶段 · C 端接力</span></div>
-          <svg viewBox="0 0 320 110" style="width:100%;margin-top:8px">
-            <polyline class="draw" points="0,88 45,80 90,72 135,62 180,52 225,44 270,34 320,24" fill="none" stroke="#4A7CFF" stroke-width="2.5"/>
-            <polyline class="draw" points="0,102 45,100 90,94 135,88 180,78 225,72 270,62 320,52" fill="none" stroke="#FFB37B" stroke-width="2.5" stroke-dasharray="6 5"/>
-          </svg>
-          <p class="xs mt6">实线 ToB 交付收入 · 虚线 ToC 订阅收入（先 B 后 C）</p>
-        </div>
-        <div class="grid2">
-          <div class="stat"><b>¥48.6万</b><p>ToB 累计收入</p></div>
-          <div class="stat"><b>¥12.3万</b><p>ToC 订阅收入</p></div>
-          <div class="stat"><b>100%</b><p>引擎复用率</p></div>
-          <div class="stat"><b>8.4%</b><p>ToC 付费率</p></div>
-        </div>
-        <div class="g mt10"><b class="h2s">ToB 项目明细</b>
-          <div class="hr"></div>
-          <p class="sm">文旅景区《青山渡》定制 —— ¥18.0万 · 已交付<br/>教育局《课本里的路》—— ¥12.6万 · 交付中<br/>ZX-01 校友会读书节 —— ¥6.8万 · 演示项目<br/>品牌委托 ×2 —— ¥11.2万 · 进行中</p>
-        </div>
-        <div class="g"><b class="h2s">单位经济模型</b>
-          <p class="sm mt6">单次推理成本 ¥0.042 · 缓存复用率 37% · 弹性 GPU 扩缩容控制成本。数据沉淀 → 用户画像 → 反哺定价与推荐。</p>
-        </div>
-      </section>
-
-      <!-- 底部 Tab -->
-      <nav class="tabbar" id="tabbar"></nav>
-
-      <!-- 浮层：modal / sheet / toast（全部在手机框内，absolute） -->
-      <div class="ovl center" id="modal"><div class="bd" onclick="closeOvl('modal')"></div>
-        <div class="panel"><b id="mTitle" style="font-size:15px"></b><p id="mBody" class="sm mt6" style="white-space:pre-line"></p>
-        <div class="row mt10"><button class="btn ghost mini" onclick="closeOvl('modal')">关闭</button><button class="btn mini" id="mOk">确定</button></div></div>
-      </div>
-      <div class="ovl" id="sheet"><div class="bd" onclick="closeOvl('sheet')"></div>
-        <div class="panel"><b id="shTitle" style="font-size:15px"></b><div id="shBody" class="mt10"></div></div>
-      </div>
-      <div id="toast"></div>
-
-    </div>
-  </div>
-
-  <!-- ③ 需求映射面板 -->
-  <div id="spec" class="card">
-    <p class="xs" style="letter-spacing:.14em">当前界面</p>
-    <h2 id="spTitle" style="font-size:18px;font-weight:700;margin:4px 0">阅读首页</h2>
-    <p class="xs" id="spRef">材料来源</p>
-    <div class="hr"></div>
-    <div id="spBody"></div>
-    <div class="hr"></div>
-    <p class="xs" style="letter-spacing:.14em;margin-bottom:8px">业务主线说明</p>
-    <p class="sm">C 端读者做选择，代价系统记录状态；B 端交付团队据此维护节点、登记反馈、修复升版、复测签收；监管台管内容合规与账号；驾驶舱汇聚双线数据。</p>
-  </div>
-</main>
-
-<!-- 图标库 -->
+    <div data-nav="s-cockpit" class="nav-item"><svg><use href="#i-chart"/></svg>经营驾驶舱</div>
+<div id="more"></div></aside>
+  <div class="phone"><div class="screen-host"><section id="device" class="screen active"></section><nav class="tabbar" id="tabs"></nav></div></div>
+  <div id="spec" class="card"></div>
+  </main><!-- 图标库 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.4 12 3.3l8.8 7.1"/><path d="M5.4 9.2V20.5h13.2V9.2"/><path d="M9.8 20.5v-5.6h4.4v5.6"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></symbol>
@@ -347,314 +1582,3538 @@
 <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 4 11l6 2.5L12.5 20 20 4Z"/><path d="m10 13.5 10-9.5"/></symbol>
 </defs></svg>
 
-<script>
-/* ============ 数据 ============ */
-const TABS=[
- {id:'s-home',label:'阅读',icon:'i-home'},
- {id:'s-author',label:'创作',icon:'i-feather'},
- {id:'s-engine',label:'引擎',icon:'i-ai',center:true},
- {id:'s-delivery',label:'交付',icon:'i-board'},
- {id:'s-admin',label:'监管',icon:'i-shield'}
-];
-const SPEC={
- 's-home':{title:'阅读首页',ref:'week3 商业模式 · ToC 阅读平台',items:[['顶部','问候+消息入口','消息点击有反馈'],['今日一叙','推荐卡→故事详情','主推《旧图书馆的最后一封信》'],['分类 chips','切换','演示反馈'],['热门列表','→详情页','每项均有去处']]},
- 's-story':{title:'故事详情',ref:'week8 方案 §七 核心业务流程',items:[['简介','世界观+三承诺','状态引擎/风格DNA/代价系统'],['路线说明','A 借钥匙 / B 查借阅卡','进入条件由引擎校验'],['开读','→互动阅读器','默认 V1.1，可切 V1.0 缺陷版']]},
- 's-reader':{title:'互动阅读器',ref:'演示案例 03剧情节点.csv',items:[['状态栏','钥匙/收信人/倒计时','随选择实时更新'],['场景 N01-N04','正文+选择','选择后状态变化、跳转'],['V1.0 缺陷','无钥匙也能进 E01','现场复现 F03 问题']]},
- 's-ending':{title:'结局与选择史',ref:'week8 方案 §五 数据层',items:[['结局校验','E01 需持钥匙；E02 需知收信人','违规时标红异常'],['选择史','时间线回溯','48.6% 问卷用户想要'],['动作','重读/换版本','闭环']]},
- 's-author':{title:'创作工作台',ref:'week3 商业模式 · 作者生态',items:[['作品卡','版本/完读率/选择分布','数据反哺创作'],['三大编辑入口','节点/风格DNA/代价系统','→对应页面'],['投稿','导出 JSON → 监管台','内容合规链路']]},
- 's-nodes':{title:'剧情节点编辑',ref:'演示案例 03剧情节点.csv · 复盘改进1',items:[['节点表','N01-N04/E01-E02','进入条件+跳转规则'],['N04 缺陷','V1.0：来自 N02/N03 均进 E01','B 路线无钥匙违规'],['修正','→ 跳转规则改 V1.1','项目升版、F03 待复测']]},
- 's-engine':{title:'引擎总览与监控',ref:'week8 方案 §三 计算层',items:[['健康度折线','调用/响应指标','GPU 算力池 76%'],['三大能力','状态引擎/风格DNA/代价系统','产品承诺的底座'],['API 网关','ToB/ToC 统一入口','一套引擎、双轮驱动']]},
- 's-delivery':{title:'交付总览',ref:'演示案例 02故事项目.csv',items:[['阶段统计','测试中/修改中/待复测/已完成','随项目状态联动'],['项目卡 ZX-01','版本/高优未关闭/交付条件','→节点·反馈·签收'],['驾驶舱入口','交付数据沉淀中台','先 B 后 C']]},
- 's-feedback':{title:'测试反馈看板',ref:'演示案例 04测试反馈.csv',items:[['F01/F02','已关闭','历史记录'],['F03','高优先级·逻辑错误','指派→修复→待复测→关闭'],['F04','中优先级·错别字','不阻断交付（改进点1）']]},
- 's-accept':{title:'路线复测与签收',ref:'择叙Demo复盘 §一 演练节点',items:[['用例 A/B','运行复测','V1.1 需两条均过'],['评分','75.5→58→93→98','条件驱动的演示口径'],['签收','核对清单+意见','条件不满足则禁用']]},
- 's-admin':{title:'本地监管后台',ref:'本地服务 8766/admin（监管端）',items:[['登录','任意密码可登录（演示）','会话 8 小时'],['投稿审核','通过/退回附意见','查看正文'],['账号监管','创作者/读者账号','仅本机访问 · SQLite']]},
- 's-cockpit':{title:'经营驾驶舱',ref:'week8 方案 §五 数据层/§八 路线图',items:[['双线营收折线','ToB 实线 / ToC 虚线','先 B 后 C 阶段标识'],['KPI','收入/复用率/付费率','演示数据'],['单位经济','推理成本/缓存复用','反哺定价']]}
+</div>
+  <div id="office" hidden>
+  <aside>
+      <div class="brand">
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+        >
+          <path
+            d="M3 7L20 14 37 7V28L20 35 3 28Z M20 14V35 M8 14L15 17V25 M32 14L25 17V25"
+          />
+          <path d="M20 1L24 5 20 9 16 5Z" fill="currentColor" /></svg
+        ><b>择叙</b><small>ZEXU</small>
+      </div>
+      <nav id="nav"></nav>
+      <div id="user"></div>
+    </aside>
+    <main>
+      <header>
+        <span id="crumb"></span>
+        <div id="tools"></div>
+      </header>
+      <article id="root">正在读取业务记录…</article>
+    </main>
+    </div>
+    <dialog id="modal"></dialog><div id="toast" role="status"></div>
+    <script>"use strict";
+const local = true,
+  storeKey = "zexu.all.v3",
+  $ = (id) => document.getElementById(id);
+const copy = (x) => JSON.parse(JSON.stringify(x)),
+  esc = (x) =>
+    String(x ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+const sum = (list, f) => list.reduce((s, x) => s + f(x), 0),
+  money = (n) => "¥" + n.toLocaleString("zh-CN"),
+  today = () => new Date().toLocaleString("sv-SE").slice(0, 19);
+const need = (ok, msg) => {
+  if (!ok) throw Error(msg);
 };
-const SCENES={
- N01:{name:'N01 · 还书箱里的信',text:'闭馆倒计时第三天。你在旧图书馆的还书箱里发现一封没有署名的信，信封上只写着「17号柜」。要赶在闭馆前把信送出去，你只来得及做一件事。'},
- N02:{name:'N02 · 值班台',text:'值班员从抽屉里取出一枚铜钥匙递给你：「17号柜的钥匙只有这一把，别弄丢了。」你握紧钥匙走向借阅区深处。'},
- N03:{name:'N03 · 旧借阅册',text:'泛黄的借阅卡上写着收信人：林夏 · 校友会读书节筹备组代收。可惜柜子上着锁，你手里没有钥匙。'},
- N04:{name:'N04 · 17 号柜前',text:'你站在 17 号柜前。抽屉半掩，第三十封信还安静地躺在还书箱里，等你做出最后一个决定。'},
- E01:{name:'E01 · 如约归柜（结局）',text:'你把第三十封信放进柜中，轻轻合上抽屉。铜钥匙归位，一切如约。'},
- E02:{name:'E02 · 转交校友会（结局）',text:'你把信交到校友会筹备组。第二天读书节上，林夏读到了这封迟到多年的信。'}
+const sample = {
+  title: "雨夜来信",
+  author: "临江",
+  intro: "旧邮局即将停业。两分钟内，你只能救回一份记忆。",
+  style: "悬疑",
+  start: "雨水漫过台阶，桌上有一封受潮的信。柜台背后，值班电话响了。",
+  a: "抢救信件",
+  b: "接听电话",
+  ea: "你把信纸摊平。洇开的墨迹中，浮出十年前失踪的邮差的名字。电话已经停了。",
+  eb: "电话里传来邮差的声音。他说，十年前的那封信是写给你的。你回头时，信已经泡在水里。",
+  ca: 2,
+  cb: 1,
+  budget: 2,
+  price: 12,
 };
-const state={
- screen:'s-home',history:[],
- story:null,
- proj:{version:'V1.0',stage:'测试中',f03:'待处理',signed:false},
- tests:{'V1.0':{A:'通过',B:'失败'},'V1.1':{A:null,B:null}},
- admin:{logged:false,subs:[
-   {id:'S-01',title:'《第三十一声》',author:'张航',status:'已通过',note:'题材合规，代价系统设定清晰',intro:'以声音为线索的都市奇幻短篇。',body:'（演示正文）第一幕：深夜电台，第三十一次拨号…'},
-   {id:'S-02',title:'《雨夜试读》',author:'林悦',status:'待审核',note:'',intro:'悬疑短篇，双路线与状态回溯。',body:'（演示正文）暴雨夜的旧书店，读者与作者的第三版手稿…'},
-   {id:'S-03',title:'《青山旧事》',author:'陈默',status:'待审核',note:'',intro:'文旅委托改编试稿，实景描写较多。',body:'（演示正文）青山渡口的旧船票，码头的第十七级台阶…'}
- ]}
+const harbor = {
+  title: "退潮之前",
+  author: "南堤",
+  intro: "渡轮即将离岸。带走灯塔的底片，还是守住最后一次送别？",
+  style: "纪实",
+  start:
+    "码头广播响起末班船的汽笛。外婆站在栈桥尽头，身后的灯塔只剩最后一分钟的光。",
+  a: "拍下灯塔",
+  b: "走向外婆",
+  ea: "快门落下，白光划过海雾。洗出的照片上，栈桥尽头留着一个小小的背影。",
+  eb: "外婆把一只温热的橘子塞进你手里。船开了，灯塔沉进雾里，掌心还留着果香。",
+  ca: 2,
+  cb: 1,
+  budget: 2,
+  price: 0,
 };
-/* ============ 工具 ============ */
-const $=s=>document.querySelector(s);
-function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1800)}
-function openModal(title,body,ok,onOk){$('#mTitle').textContent=title;$('#mBody').textContent=body;$('#mOk').textContent=ok||'确定';$('#mOk').onclick=()=>{closeOvl('modal');onOk&&onOk()};$('#modal').classList.add('open')}
-function openSheet(title,html){$('#shTitle').textContent=title;$('#shBody').innerHTML=html;$('#sheet').classList.add('open')}
-function closeOvl(id){$('#'+id).classList.remove('open')}
-/* ============ 路由 ============ */
-function go(id){if(id===state.screen)return;state.history.push(state.screen);state.screen=id;render()}
-function back(){state.screen=state.history.pop()||'s-home';render()}
-function navGo(id){state.history=[state.screen];state.screen=id;render()}
-function render(){
- document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
- const el=document.getElementById(state.screen);if(el)el.classList.add('active');
- el&&(el.scrollTop=0);
- try{history.replaceState(null,'','#/'+state.screen)}catch(e){}
- const isTab=TABS.some(t=>t.id===state.screen);
- $('#tabbar').style.display=isTab?'flex':'none';
- document.querySelectorAll('#tabbar .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===state.screen));
- const sp=SPEC[state.screen];
- if(sp){$('#spTitle').textContent=sp.title;$('#spRef').textContent=sp.ref;
-   $('#spBody').innerHTML=sp.items.map(([a,b,c])=>`<div class="spec-item"><i></i><div><p><b>${a}</b><span> · ${b}</span></p><span>${c}</span></div></div>`).join('')}
- document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.nav===state.screen));
- updateAll();
+const museum = {
+  ...harbor,
+  title: "旧港灯塔夜游",
+  author: "内容组",
+  intro: "旧港博物馆委托。让游客在拍摄灯塔和听取口述历史之间选择。",
+  b: "听守塔人讲述",
+  start: "夜游的最后一站，老守塔人走出门来。灯塔即将熄灯，你只来得及做一件事。",
+  ea: "镜头记录下灯塔熄灭前的最后一束光。远处传来轮船的汽笛。",
+  eb: "守塔人递给你一张旧海图。你听完了灯塔的故事，回头时，灯已经灭了。",
+};
+const styleLine = {
+  纪实: "",
+  悬疑: "你听见身后有脚步声。",
+  书信: "亲爱的朋友，我想把当时的事告诉你。",
+};
+function test(x) {
+  return ["a", "b"].map((k) => ({
+    k,
+    cost: x["c" + k],
+    remain: x.budget - x["c" + k],
+    text: x[k],
+    end: x["e" + k],
+    ok:
+      x.budget >= x["c" + k] &&
+      x.a !== x.b &&
+      x.ea !== x.eb &&
+      !!x["e" + k]?.trim() &&
+      !!x[k]?.trim(),
+  }));
 }
-function buildTabs(){
- $('#tabbar').innerHTML=TABS.map(t=>t.center?
-  `<div class="tab center" data-tab="${t.id}" onclick="go('${t.id}')"><span class="orb"><svg><use href="#${t.icon}"/></svg></span></div>`:
-  `<div class="tab" data-tab="${t.id}" onclick="go('${t.id}')"><svg><use href="#${t.icon}"/></svg><span>${t.label}</span></div>`).join('');
+function blank() {
+  const works = [];
+  function add(id, kind, state, draft, more = {}) {
+    const w = {
+      id,
+      kind,
+      state,
+      draft: copy(draft),
+      v: 1,
+      tests: [],
+      history: [],
+      ...more,
+    };
+    works.push(w);
+    if (["待审核", "已上架"].includes(state)) w.tests = test(draft);
+    if (state === "已上架") {
+      w.live = { ...draft, v: 1 };
+      w.history.push(copy(w.live));
+    }
+  }
+  add("C-01", "C", "已上架", harbor);
+  add("C-02", "C", "草稿", sample);
+  add("C-03", "C", "待审核", {
+    ...sample,
+    title: "山海邮局",
+    style: "书信",
+    price: 9,
+    intro: "一间邮局，两个时代。你会把最后的邮票留给谁？",
+    start: "山顶的邮局只剩一张邮票。两只信封上，分别写着过去和未来。",
+    a: "寄往过去",
+    b: "寄往未来",
+    ea: "邮戳印着童年的日期。放学路上的你拆开信，决定绕路去看海。",
+    eb: "多年以后，一封信送到你手里，信上提醒你记得去看一次海。",
+  });
+  add("B-01", "B", "待报价", museum, {
+    client: "旧港博物馆",
+    due: "2027-03-15",
+    brief: museum.intro,
+  });
+  return {
+    works,
+    readers: ["小满", "初一"],
+    runs: [],
+    tickets: [],
+    cash: [],
+    log: [],
+  };
 }
-/* ============ 读者端 ============ */
-function pickCat(el){document.querySelectorAll('#s-home .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');toast('已切换分类（演示）')}
-function startRead(ver){state.story={version:ver,node:'N01',hasKey:false,knows:false,log:[],ended:null};go('s-reader')}
-function statusChips(s){
- const min=Math.max(2,20-s.log.length*6);
- return `<div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
-  <div class="stat"><b>${s.hasKey?'铜钥匙':'无'}</b><p>钥匙</p></div>
-  <div class="stat"><b>${s.knows?'林夏':'未知'}</b><p>收信人</p></div>
-  <div class="stat"><b>${min}分</b><p>闭馆倒计时</p></div></div>`;
+const byId = (state, id) => state.works.find((w) => w.id === id);
+const member = (state, r, at) =>
+  state.cash.some((t) => t.reader === r && t.kind === "月订阅" && t.until > at);
+const owned = (state, r, w, at) =>
+  !w.live.price ||
+  member(state, r, at) ||
+  state.cash.some((t) => t.reader === r && t.id === w.id && t.kind === "单本");
+const labels = {
+  zx: "项目交接",
+  create: "新建作品",
+  client: "登记委托",
+  contract: "确认报价并立项",
+  draft: "保存稿件",
+  test: "测试两条路线",
+  submit: "提交审核",
+  reject: "退回修改",
+  approve: "审核通过",
+  shelve: "上架",
+  withdraw: "下架",
+  revision: "新建修订版",
+  receipt: "客户验收",
+  return: "客户退回",
+  invoice: "登记应收",
+  pay: "登记回款",
+  permit: "登记改编授权",
+  adapt: "建立改编稿",
+  reader: "新增读者",
+  unlock: "单本买断",
+  subscribe: "月订阅",
+  start: "开始阅读",
+  choose: "到达结局",
+  feedback: "登记读者反馈",
+  close: "回复并关闭反馈",
+};
+function reduce(s, e) {
+  const { op, id, time, note, reader: r } = e,
+    w = byId(s, id),
+    x = w?.draft;
+  const check = (...st) =>
+    need(w && st.includes(w.state), "当前进度不允许此操作，请刷新");
+  const newId = (k) =>
+    k +
+    "-" +
+    String(s.works.filter((y) => y.kind === k).length + 1).padStart(2, "0");
+  const fresh = (kind, draft, extra) => {
+    const work = {
+      kind,
+      id: newId(kind),
+      v: 1,
+      state: kind === "B" ? "待报价" : "草稿",
+      draft: copy(draft),
+      tests: [],
+      history: [],
+      ...extra,
+    };
+    s.works.push(work);
+    return work;
+  };
+  let ref = id,
+    desc = note || "";
+  const reason = () => need(note?.trim(), "请填写具体意见");
+  const charge = (kind, value, extra = {}) =>
+    s.cash.push({ kind, value, id, reader: r, time, ...extra });
+  switch (op) {
+    case "reader":
+      need(r?.trim() && !s.readers.includes(r), "请输入不重复的读者昵称");
+      s.readers.push(r);
+      break;
+    case "create":
+      ref = fresh("C", e.form).id;
+      break;
+    case "client":
+      ref = fresh(
+        "B",
+        {
+          ...museum,
+          title: e.title,
+          intro: e.brief,
+          start: "",
+          ea: "",
+          eb: "",
+          a: "",
+          b: "",
+        },
+        { client: e.client, due: e.due, brief: e.brief },
+      ).id;
+      break;
+    case "contract": {
+      check("待报价");
+      const cost = e.edit * 80 + e.qa * 60 + e.fee;
+      need(
+        e.edit > 0 && e.qa > 0 && e.fee >= 0 && e.rate >= 0 && e.rate <= 80,
+        "请检查成本和目标毛利率",
+      );
+      Object.assign(w, {
+        cost,
+        amount: e.amount ?? Math.ceil((100 * cost) / (100 - e.rate)),
+        state: "草稿",
+        estimate: { edit: e.edit, qa: e.qa, fee: e.fee, rate: e.rate },
+      });
+      desc = money(w.amount) + " · " + w.due;
+      break;
+    }
+    case "draft":
+      check("草稿", "已退回", "已测试", "未通过");
+      w.draft = copy(e.form);
+      w.tests = [];
+      w.state = "草稿";
+      break;
+    case "test":
+      check("草稿", "已测试", "未通过");
+      w.tests = test(x);
+      w.state = w.tests.every((t) => t.ok) ? "已测试" : "未通过";
+      desc = w.state;
+      break;
+    case "submit":
+      check("已测试");
+      w.state = "待审核";
+      break;
+    case "reject":
+    case "return":
+      check(op === "reject" ? "待审核" : "待客户验收");
+      reason();
+      w.history.push({ ...x, v: w.v, note });
+      w.v++;
+      w.tests = [];
+      w.state = "已退回";
+      w.note = note;
+      break;
+    case "approve":
+      check("待审核");
+      reason();
+      w.state = w.kind === "C" ? "待上架" : "待客户验收";
+      w.note = note;
+      break;
+    case "shelve":
+      check("待上架", "已下架");
+      w.live = { ...x, v: w.v };
+      w.history.push(copy(w.live));
+      w.state = "已上架";
+      break;
+    case "withdraw":
+      need(w.live, "未上架");
+      reason();
+      w.live = null;
+      if (w.state === "已上架") w.state = "已下架";
+      w.note = note;
+      break;
+    case "revision":
+      check("已上架", "已下架");
+      w.v++;
+      w.state = "草稿";
+      w.tests = [];
+      break;
+    case "receipt":
+      check("待客户验收");
+      reason();
+      w.accepted = { ...x, v: w.v };
+      w.receipt = { note, time, v: w.v };
+      w.state = "待登记应收";
+      break;
+    case "invoice":
+      check("待登记应收");
+      w.state = "待回款";
+      w.invoiced = time;
+      desc = money(w.amount);
+      break;
+    case "pay":
+      check("待回款");
+      w.state = "已回款";
+      charge("机构回款", w.amount, { client: w.client });
+      desc = money(w.amount);
+      break;
+    case "permit":
+      check("待登记应收", "待回款", "已回款");
+      reason();
+      need(!w.permit, "请勿重复登记");
+      w.permit = note;
+      break;
+    case "adapt": {
+      let from;
+      if (id === "ZX-01") {
+        need(
+          e.library?.bill && e.library?.receipt && note?.trim(),
+          "请完成回执、登记应收并填写授权记录",
+        );
+        const z = e.library.scenes;
+        from = {
+          ...harbor,
+          title: e.library.title,
+          start: z.N01,
+          a: "向值班员借钥匙",
+          b: "查阅借阅卡",
+          ea: z.N02 + z.N04 + z.E01,
+          eb: z.N03 + z.N04 + z.E02,
+          intro: "在旧图书馆闭馆前，决定一封信的归宿。",
+          author: "择叙",
+          v: e.library.tag,
+        };
+      } else {
+        need(w.permit && w.accepted, "客户未授权改编");
+        from = w.accepted;
+      }
+      need(!s.works.some((y) => y.source === id), "已经建立过改编稿");
+      ref = fresh(
+        "C",
+        { ...from, title: from.title + " · 读者版", price: 12 },
+        { source: id, sourceV: from.v, permission: note || w.permit },
+      ).id;
+      desc = "来自 " + id + " / " + from.v;
+      break;
+    }
+    case "unlock":
+      need(w?.live && !owned(s, r, w, time), "无需再次购买");
+      charge("单本", w.live.price);
+      desc = money(w.live.price);
+      break;
+    case "subscribe":
+      need(!member(s, r, time), "订阅仍有效");
+      charge("月订阅", 19, { until: e.until });
+      desc = "¥19 · " + e.until.slice(0, 10) + " 到期";
+      break;
+    case "start":
+      need(w?.live && owned(s, r, w, time), "请先解锁作品");
+      s.runs.push({
+        no: s.runs.length + 1,
+        id,
+        reader: r,
+        snap: copy(w.live),
+        time,
+      });
+      break;
+    case "choose": {
+      const run = s.runs.find(
+        (y) => y.no === e.run && y.reader === r && y.id === id,
+      );
+      need(run && !run.route, "这次阅读已经结束");
+      const result = test(run.snap).find((t) => t.k === e.route);
+      need(result?.ok, "行动点不足或路线无效");
+      Object.assign(run, {
+        route: e.route,
+        remain: result.remain,
+        finished: time,
+      });
+      desc = result.text + " · 余 " + result.remain + " 点";
+      break;
+    }
+    case "feedback": {
+      reason();
+      const run = s.runs.find(
+        (y) => y.no === e.run && y.reader === r && y.id === id && y.route,
+      );
+      need(
+        run && !s.tickets.some((t) => t.run === e.run),
+        "此轮已提交反馈或尚未完读",
+      );
+      s.tickets.push({
+        no: s.tickets.length + 1,
+        id,
+        version: run.snap.v,
+        reader: r,
+        run: e.run,
+        route: run.route,
+        note,
+        time,
+        stars: e.stars,
+      });
+      break;
+    }
+    case "close": {
+      reason();
+      const t = s.tickets.find((t) => t.no === e.ticket && t.id === id);
+      need(t && !t.reply, "请检查反馈状态");
+      t.reply = note;
+      t.closed = time;
+      t.handled = w.live?.v || w.v;
+      break;
+    }
+    default:
+      throw Error("操作不存在");
+  }
+  const item = byId(s, ref);
+  const version = ["choose", "feedback"].includes(op)
+    ? s.runs.find((a) => a.no === e.run)?.snap.v
+    : op === "start" || op === "unlock"
+      ? item?.live?.v
+      : ["reject", "return"].includes(op)
+        ? item.v - 1
+        : item?.v;
+  s.log.unshift({
+    op,
+    id: ref || "全平台",
+    who: r || e.actor,
+    time,
+    desc: (version ? "V" + version + "　" : "") + desc,
+  });
+  return ref;
 }
-function choiceBtns(s){
- const node=s.node;
- if(node==='N01')return [{t:'A · 向值班员借钥匙',eff:'获得铜钥匙',k:'hasKey',to:'N02'},{t:'B · 翻旧借阅册查卡',eff:'得知收信人林夏',k:'knows',to:'N03'}].map((c,i)=>`<button class="btn ${i?'ghost':''}" style="width:100%" onclick="pick(${i})">${c.t}</button>`).join('<div class="mt6"></div>');
- if(node==='N02'||node==='N03')return `<button class="btn" style="width:100%" onclick="pick(-1)">前往 17 号柜前</button>`;
- if(node==='N04'){
-   if(s.version==='V1.0')return `<button class="btn" style="width:100%" onclick="pick(-2)">打开 17 号柜（进入 E01）</button>`;
-   return s.hasKey?`<button class="btn" style="width:100%" onclick="pick(-2)">放入第三十封信 · 如约归柜</button>`:`<button class="btn" style="width:100%" onclick="pick(-3)">把信转交校友会 · 转交校友会</button>`;
- }
- return '';
+let db = blank(),
+  events = [],
+  library = null,
+  role = "demo",
+  reader = "小满",
+  pending = false,
+  timer;
+const headers = () => ({
+  "Content-Type": "application/json",
+  "X-Zexu-Session": sessionStorage.getItem("zexu-session") || "",
+});
+async function api(payload) {
+  const res = await fetch("/operations", {
+    method: payload ? "POST" : "GET",
+    headers: headers(),
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  if (res.status === 401) {
+    location.replace("/studio");
+    throw Error("请重新登录");
+  }
+  const data = await res.json();
+  need(res.ok, data.error);
+  return data;
 }
-function pick(i){
- const s=state.story;if(!s)return;
- let c=null;
- if(s.node==='N01'){c=[{t:'A · 向值班员借钥匙',eff:'获得铜钥匙',k:'hasKey',to:'N02'},{t:'B · 翻旧借阅册查卡',eff:'得知收信人林夏',k:'knows',to:'N03'}][i];s[c.k]=true;}
- else if(s.node==='N02'||s.node==='N03'){c={t:'前往 17 号柜前',eff:'来到终点前',to:'N04'};}
- else if(s.node==='N04'){
-   if(s.version==='V1.0'){c={t:'打开 17 号柜',eff:s.hasKey?'持钥匙开柜':'无钥匙开柜（V1.0 缺陷）',to:'E01'};}
-   else{c=s.hasKey?{t:'放入第三十封信',eff:'持钥匙开柜',to:'E01'}:{t:'把信转交校友会',eff:'无钥匙 · 转交',to:'E02'};}
- }
- if(!c)return;
- s.log.push({node:s.node,act:c.t,eff:c.eff});
- s.node=c.to;
- if(c.to==='E01'||c.to==='E02'){s.ended=c.to;go('s-ending');}else{toast(c.eff);renderReader();}
+function restore(data) {
+  let state = blank();
+  for (const e of data.events) reduce(state, e);
+  db = state;
+  events = data.events;
+  role = data.actor;
+  library = data.library || window.storyHub?.archive();
+  if (library?.paid) db.cash.push({kind:"机构回款",id:"ZX-01",client:"校友会",value:library.bill.value,time:library.paid});
+  if (library) {
+    db.log.push(...library.events.map(a=>({op:"zx",id:"ZX-01",who:a.actor||"项目组",time:a.stamp,desc:a.tag+"　"+a.body})));
+    db.log.sort((a,b)=>b.time.localeCompare(a.time));
+    db.cash.sort((a,b)=>a.time.localeCompare(b.time));
+  }
+  if (!db.readers.includes(reader)) reader = db.readers[0];
 }
-function renderReader(){
- const s=state.story;
- if(!s){
-  $('#rdVer').textContent='未开始';$('#rdVer').className='tag gr';
-  $('#rdStatus').innerHTML='';
-  $('#rdBody').innerHTML='<div class="g mt10"><b class="h2s">尚未开始阅读</b><p class="sm mt6">从首页或故事详情点「开读」进入。状态栏与你的选择会显示在这里。</p><button class="btn mt10" style="width:100%" onclick="startRead(\'V1.1\')">开始阅读 V1.1</button><div class="mt6"></div><button class="btn ghost" style="width:100%" onclick="startRead(\'V1.0\')">体验 V1.0 缺陷版</button></div>';
-  return;
- }
- $('#rdVer').textContent=s.version;$('#rdVer').className='tag '+(s.version==='V1.0'?'r':'b');
- const sc=SCENES[s.node];let warn='';
- if(s.node==='N04'&&s.version==='V1.0'&&!s.hasKey)
-   warn=`<div class="g" style="border:1px solid rgba(240,154,168,.5)"><div class="row"><span class="tag r">状态校验异常</span><svg style="width:15px;height:15px;color:#C25A6E"><use href="#i-warn"/></svg></div><p class="sm mt6">当前无钥匙，不满足 E01「应持有钥匙」的进入条件 —— 这正是 V1.0 缺陷。</p><button class="btn mini mt10" onclick="navGo('s-feedback')">登记反馈 F03</button></div>`;
- $('#rdStatus').innerHTML=statusChips(s);
- $('#rdBody').innerHTML=`<div class="g mt10"><div class="row"><b class="h2s">${sc.name}</b><span class="xs">版本 ${s.version}</span></div><p class="sm mt6" style="font-size:13px">${sc.text}</p></div>${warn}<div class="mt10">${choiceBtns(s)}</div>`;
+async function refresh() {
+  restore(
+    local
+      ? {
+          actor: "demo",
+          events: JSON.parse(localStorage.getItem(storeKey) || "[]"),
+        }
+      : await api(),
+  );
+  render();
 }
-function renderEnding(){
- const s=state.story;
- if(!s||!s.ended){$('#endBody').innerHTML='<div class="g"><b class="h2s">还没有已生成的结局</b><p class="sm mt6">先去读一篇，做出你的选择。</p><button class="btn mt10" style="width:100%" onclick="startRead(\'V1.1\')">去阅读</button></div>';return}
- const e=s.ended;
- const ok=e==='E01'?s.hasKey:(!s.hasKey&&s.knows);
- const tl=s.log.map(l=>`<div class="node"><p style="font-size:12.5px"><b>${SCENES[l.node].name.split(' · ')[0]}</b> ${l.act}</p><span class="xs">${l.eff}</span></div>`).join('');
- $('#endBody').innerHTML=`
- <div class="g" style="background:${ok?'linear-gradient(120deg,#E3F6EE,#DCE9FF)':'linear-gradient(120deg,#FBE7EB,#FDEFE0)'}">
-   <div class="row"><b class="h2s">${SCENES[e].name}</b><span class="tag ${ok?'m':'r'}">${ok?'状态校验通过':'状态校验异常'}</span></div>
-   <p class="sm mt6">${SCENES[e].text}</p>
-   ${ok?'':`<p class="sm mt6" style="color:#C25A6E">${e==='E01'?'进入条件「应持有钥匙」未满足——无钥匙却开柜。':'进入条件「应无钥匙且知道收信人」未满足。'}</p>`}
- </div>
- ${ok?'':`<button class="btn" style="width:100%" onclick="navGo('s-feedback')">据此登记反馈 F03</button><div class="mt10"></div>`}
- <div class="g"><b class="h2s">选择史 · 回溯</b><div class="tl mt10">${tl}</div></div>
- <div class="g"><b class="h2s">代价说明</b><p class="sm mt6">每个选择都被持久化：选择 → 状态变化 → 后果。这就是「选择有重量」在数据层的兑现。</p></div>
- <div class="grid2"><button class="btn ghost" onclick="startRead('${s.version}')">重读本版</button><button class="btn ghost" onclick="startRead('${s.version==='V1.0'?'V1.1':'V1.0'}')">换 ${s.version==='V1.0'?'V1.1':'V1.0'} 体验</button></div>`;
+async function save(event, to) {
+  const e = { ...event, time: today(), actor: role };
+  if (e.op === "subscribe") {
+    let end = new Date();
+    end.setDate(end.getDate() + 30);
+    e.until = end.toLocaleString("sv-SE").slice(0, 19);
+  }
+  if (e.op === "adapt" && e.id === "ZX-01") {
+    need(library?.receipt,"请先确认客户回执");
+    e.library = library;
+    e.sourceRev = library.rev;
+  }
+  const id = e.op === "reset" ? null : reduce(copy(db), e);
+  if (local) {
+    const prior = JSON.parse(localStorage.getItem(storeKey) || "[]");
+    need(
+      JSON.stringify(prior) === JSON.stringify(events),
+      "另一窗口已修改，请刷新",
+    );
+    if(e.op==="adapt" && e.id==="ZX-01")
+      need(JSON.parse(localStorage.getItem("zexu.zx01.v6")||"{}").s?.rev===e.sourceRev,"委托记录有变动，请刷新页面后核对授权");
+    const next = e.op === "reset" ? [] : [...events, e];
+    localStorage.setItem(storeKey, JSON.stringify(next));
+    restore({ actor: "demo", events: next });
+  } else
+    restore(
+      await api({
+        rev: events.length,
+        event: e,
+        confirm: e.op === "reset" ? "reset" : "",
+      }),
+    );
+  if (e.op === "reader") {
+    reader = e.reader;
+    sessionStorage.setItem(storeKey + ".reader", reader);
+  }
+  $("modal").close();
+  goto(typeof to === "function" ? to(id) : to || location.hash.slice(1));
+  toast((labels[e.op] || "演练已重置") + " · 已保存");
 }
-/* ============ 创作端 / B端 ============ */
-const NODES=[
- {id:'N01',cond:'开始',chg:'无钥匙且收信人未知',rule:'A 借钥匙到 N02 或 B 查卡到 N03'},
- {id:'N02',cond:'选择 A',chg:'获得铜钥匙',rule:'进入 N04'},
- {id:'N03',cond:'选择 B',chg:'得知收信人林夏且无钥匙',rule:'进入 N04'},
- {id:'N04',cond:'来自 N02 或 N03',chg:'保持原状态',rule:null},
- {id:'E01',cond:'应持有钥匙',chg:'放入第三十封信',rule:'结束'},
- {id:'E02',cond:'应无钥匙且知道收信人',chg:'林夏收到信',rule:'结束'}
-];
-function renderNodes(){
- const v=state.proj.version;
- $('#nodeList').innerHTML=NODES.map(n=>{
-   const isN4=n.id==='N04';
-   const rule=isN4?(v==='V1.0'?'来自 N02 或 N03 → 直接进入 E01':'持钥匙 → E01；无钥匙 → E02'):n.rule;
-   return `<div class="g"><div class="row"><b class="h2s">${n.id} · ${SCENES[n.id].name.split(' · ')[1]||''}</b>${isN4?`<span class="tag ${v==='V1.0'?'r':'m'}">${v==='V1.0'?'缺陷':'已修复'}</span>`:`<span class="tag gr">节点</span>`}</div>
-   <p class="sm mt6">进入条件：${n.cond}<br/>状态变化：${n.chg}<br/>跳转规则：${rule}</p>
-   ${isN4&&v==='V1.0'?`<button class="btn mini mt10" onclick="fixN04()">修正跳转规则 → 升版 V1.1</button>`:''}
-   ${isN4&&v==='V1.1'?`<button class="btn ghost mini mt10" onclick="toast('N04 已是 V1.1 规则（演示）')">查看修复记录</button>`:''}</div>`;
- }).join('');
- $('#auVer')&&($('#auVer').textContent=v);
+const pages = {
+  home: ["业务总览", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  trace: ["全程追踪", "M3 5h18M3 12h18M3 19h18M7 2v20"],
+  orders: ["机构交付", "M4 7h16v14H4z M9 7V3h6v4 M4 12h16 M10 12v3h4v-3"],
+  author: ["创作中心", "M4 20L5 15 17 3 21 7 9 19z M14 6l4 4"],
+  engine: [
+    "引擎中枢",
+    "M5 3h5v5H5z M15 10h6v5h-6z M5 16h5v5H5z M7 8v8 M7 12h8",
+  ],
+  review: ["内容监管", "M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 11l3 3 5-5"],
+  shelf: ["读者书架", "M3 4l9 3 9-3v14l-9 3-9-3z M12 7v14"],
+  tickets: ["反馈处理", "M4 4h16v13h-9l-6 4v-4H4z M8 9h8 M8 13h5"],
+  finance: ["财务台账", "M4 4h16v16H4z M8 8l4 4 4-4 M8 12h8 M12 12v5"],
+  stats: ["经营驾驶舱", "M3 21h18M6 17v-6M12 17V3M18 17V8"],
+  log: ["操作记录", "M4 8a9 9 0 1 1 0 8M4 3v5h5 M12 7v6l4 2"],
+};
+const btn = (label, cmd, value = "", cls = "") =>
+  '<button class="' +
+  cls +
+  '" data-cmd="' +
+  cmd +
+  '" data-key="' +
+  esc(value) +
+  '">' +
+  esc(label) +
+  "</button>";
+const go = (label, path, cls = "") => btn(label, "go", path, cls),
+  primary = (label, cmd, value = "") => btn(label, cmd, value, "primary"),
+  actions = (...s) => '<div class="actions">' + s.join("") + "</div>";
+const tag = (text, cls = "") =>
+    '<span class="tag ' + cls + '">' + esc(text) + "</span>",
+  bar = (a, b = "") => '<div class="bar">' + a + b + "</div>",
+  section = (title, body, more = "") =>
+    "<section>" +
+    bar("<h2>" + esc(title) + "</h2>", more) +
+    body +
+    "</section>";
+const stats = (items) =>
+  '<div class="stats">' +
+  items
+    .map(
+      ([t, n]) =>
+        '<div class="stat"><small>' +
+        esc(t) +
+        "</small><b>" +
+        esc(n) +
+        "</b></div>",
+    )
+    .join("") +
+  "</div>";
+const note = (t) => '<div class="note">' + esc(t) + "</div>",
+  none = (t) => "<p>" + esc(t) + "</p>",
+  link = (label, href) =>
+    '<a class="action" target="_blank" rel="noopener" href="' + href + '">' + label + " ↗</a>";
+const line = (name, sub, control = "") =>
+  bar(
+    "<div><strong>" +
+      esc(name) +
+      "</strong><br><small>" +
+      esc(sub) +
+      "</small></div>",
+    control,
+  );
+const rows = (arr) =>
+  '<div class="rows">' +
+  (arr.length ? arr.join("") : none("暂无记录")) +
+  "</div>";
+const table = (head, arr) =>
+  '<div class="scroll"><table><thead><tr>' +
+  head
+    .split("|")
+    .map((v) => "<th>" + v + "</th>")
+    .join("") +
+  "</tr></thead><tbody>" +
+  arr
+    .map(
+      (row) =>
+        "<tr>" + row.map((t) => "<td>" + esc(t) + "</td>").join("") + "</tr>",
+    )
+    .join("") +
+  "</tbody></table></div>";
+const input = (name, text, value = "", type = "text", full = false) =>
+  '<label class="' +
+  (full ? "full" : "") +
+  '">' +
+  text +
+  (type === "area"
+    ? '<textarea maxlength="6000" name="' +
+      name +
+      '" required>' +
+      esc(value) +
+      "</textarea>"
+    : '<input name="' +
+      name +
+      '" required type="' +
+      type +
+      '" ' +
+      (type === "number"
+        ? 'min="0" max="1000000" step="1"'
+        : 'maxlength="200"') +
+      ' value="' +
+      esc(value) +
+      '">') +
+  "</label>";
+const select = (name, text, options, value) =>
+  "<label>" +
+  text +
+  '<select name="' +
+  name +
+  '">' +
+  options
+    .map(
+      (v) =>
+        "<option " +
+        (v === value ? "selected" : "") +
+        ">" +
+        esc(v) +
+        "</option>",
+    )
+    .join("") +
+  "</select></label>";
+const form = (op, id, fields, submit) =>
+  '<form data-op="' +
+  op +
+  '" data-id="' +
+  esc(id) +
+  '"><div class="fields">' +
+  fields +
+  '</div><button type="submit" class="primary">' +
+  submit +
+  "</button></form>";
+const heading = (title, help, button = "") =>
+  bar(
+    "<div><h1>" + esc(title) + "</h1><small>" + esc(help) + "</small></div>",
+    button,
+  );
+const hrefState = (w) =>
+  ({
+    待报价: "orders",
+    草稿: "edit",
+    已退回: "edit",
+    未通过: "edit",
+    已测试: "engine",
+    待审核: "review",
+    待上架: "review",
+    待客户验收: "orders",
+    待登记应收: "finance",
+    待回款: "finance",
+    已回款: "orders",
+    已上架: "shelf",
+    已下架: "review",
+  })[w.state] +
+  "/" +
+  w.id;
+const next = (w) => go(w.state + "　→", hrefState(w));
+function notify(t) {
+  if ($("modal").open) $("err").textContent = t;
+  else toast(t);
 }
-function fixN04(){
- openModal('保存 V1.1','将 N04 跳转规则修正为「持钥匙 → E01；无钥匙 → E02」，项目版本升至 V1.1，F03 转入待复测。','保存并升版',()=>{
-   state.proj.version='V1.1';state.proj.stage='待复测';state.proj.f03='待复测';
-   state.tests['V1.1']={A:null,B:null};
-   toast('N04 已修正，项目升为 V1.1，F03 待复测');render();
- });
+function toast(t) {
+  clearTimeout(timer);
+  $("toast").textContent = t;
+  $("toast").style.display = "block";
+  timer = setTimeout(() => ($("toast").style.display = "none"), 3400);
 }
-function renderFeedback(){
- const p=state.proj;
- const card=(id,node,type,pri,content,st,extra='')=>`<div class="g"><div class="row"><b style="font-size:13.5px">${id} · ${type}</b><span class="tag ${pri==='高'?'r':pri==='中'?'p':'gr'}">${pri}</span></div>
-  <p class="sm mt6">节点 ${node} · ${content}</p><p class="xs mt6">状态：${st}</p>${extra}</div>`;
- const f3extra={
-  '待处理':`<button class="btn mini mt6" onclick="assignF03()">指派给 M02（内容编辑）</button>`,
-  '处理中':`<button class="btn mini mt6" onclick="fixN04()">保存 V1.1 修复（关联 F03）</button>`,
-  '待复测':`<div class="row mt6"><button class="btn ghost mini" onclick="navGo('s-accept')">去路线复测</button><button class="btn mini" onclick="closeF03()">确认关闭 F03</button></div>`,
-  '已关闭':`<p class="xs mt6">处理与复测记录：V1.1 双路线复测通过，问题确认解决。</p>`
- }[p.f03];
- $('#fbList').innerHTML=
-  card('F03','N04','逻辑错误','高','B 路线未获得钥匙，进入 N04 后仍可打开 17 号柜',p.f03,f3extra)
- +card('F04','N03','错别字','中','柜子旁提示牌有错别字','处理中','<p class="xs mt6">改进点：反馈逐条关联修复，F04 保持处理中，不阻断交付。</p>')
- +card('F01','N01','场景说明','低','没有解释为何只能做一件事','已关闭','<p class="xs mt6">已补充闭馆倒计时并确认。</p>')
- +card('F02','N03','线索缺失','中','借阅卡上缺少代收地点','已关闭','<p class="xs mt6">已补充校友会代收并确认。</p>');
+function popup(title, body) {
+  $("modal").innerHTML =
+    bar("<h2>" + esc(title) + "</h2>", btn("关闭", "dismiss", "", "plain")) +
+    body +
+    '<div id="err"></div>';
+  $("modal").showModal();
 }
-function assignF03(){state.proj.f03='处理中';state.proj.stage='修改中';toast('F03 已指派给 M02，变更通知已发送');render()}
-function closeF03(){
- const t=state.tests['V1.1'];
- if(!(t.A==='通过'&&t.B==='通过')){toast('请先完成 A、B 两条路线复测');navGo('s-accept');return}
- state.proj.f03='已关闭';toast('F03 已关闭，可进入签收');render();
+function goto(page) {
+  if (location.hash === "#" + page) render();
+  else location.hash = page;
+  window.scrollTo(0, 0);
 }
-function score(){
- const p=state.proj,t=state.tests['V1.1'],done=(t.A==='通过'?1:0)+(t.B==='通过'?1:0);
- if(p.version==='V1.0')return{n:'75.5',note:'V1.0 试读：A 通过、B 失败，检出 2 项剧情异常'};
- if(done<2)return{n:'58',note:`新版本尚未完成全部路线复测（已执行 ${done}/2）`};
- if(p.f03!=='已关闭')return{n:'93',note:'两条路线复测通过，F03 仍待复测确认 → 暂缓签收'};
- return{n:'98',note:'全部通过且 F03 已关闭 → 进入待签收（扣 2 分来自历史满意度模拟）'};
+function listWorks(k) {
+  return db.works.filter((w) => !k || w.kind === k);
 }
-function renderAccept(){
- const p=state.proj,t=state.tests['V1.1'];
- const done=(t.A==='通过'?1:0)+(t.B==='通过'?1:0);
- const sc=score();
- const run=(r)=>t[r]===null?`<button class="btn mini" onclick="runRoute('${r}')">运行复测</button>`:t[r]==='执行中'?'<span class="xs">执行中…</span>':`<span class="tag ${t[r]==='通过'?'m':'r'}">${t[r]}</span>`;
- const c1=t.A==='通过'&&t.B==='通过';
- const c2=p.f03==='已关闭';
- const can=c1&&c2;
- $('#accBody').innerHTML=`
- <div class="g"><div class="row"><b class="h2s">当前版本 ${p.version}</b><span class="tag ${p.version==='V1.1'?'b':'r'}">${p.version==='V1.1'?'已修复':'缺陷版'}</span></div>
-  <p class="xs mt6">评分 ${sc.n} · ${sc.note}</p>
-  <div class="bar mt6"><i style="width:${sc.n}%"></i></div></div>
- <div class="g"><div class="row"><b class="h2s">A 路线 · 借钥匙 → E01</b>${run('A')}</div></div>
- <div class="g"><div class="row"><b class="h2s">B 路线 · 查借阅卡 → E02</b>${run('B')}</div>
-  ${p.version==='V1.0'&&t.B==='失败'?'<p class="sm mt6" style="color:#C25A6E">B 路线失败：无钥匙却到达 E01，违反进入条件。</p>':''}</div>
- <div class="g"><b class="h2s">签收核对清单</b>
-  <p class="sm mt6">${c1?'✅':'⬜'} 当前版本两条路线均复测通过（已执行 ${done}/2）<br/>${c2?'✅':'⬜'} 高优先级未关闭反馈 = ${c2?'0':'1（F03 · '+p.f03+'）'}<br/><span class="xs">F04 为中优先级，不阻断交付</span></p>
-  <input class="input-box mt10" id="accNote" placeholder="负责人意见（可留空）"/>
-  <button class="btn ${can?'':'dim'} mt10" style="width:100%" onclick="trySign(${can})">${p.signed?'已签收 ✓':'签收并出报告'}</button></div>
- ${p.signed?`<div class="g" style="background:linear-gradient(120deg,#E3F6EE,#DCE9FF)"><b class="h2s">签收报告 QS-ZX01-${p.version}</b><p class="sm mt6">结论：同意交付 · 评分 ${score().n} · 签收人 M01<br/>A/B 两条路线复测记录齐全，F03 已关闭。</p></div>`:''}`;
- window._accNote&&($('#accNote').value=window._accNote);
- $('#accNote').oninput=e=>{window._accNote=e.target.value};
+function count(state) {
+  return db.works.filter((w) => w.state === state).length;
 }
-function runRoute(r){
- const t=state.tests['V1.1'];if(t[r]!==null)return;
- t[r]='执行中';render();
- setTimeout(()=>{t[r]='通过';toast(r+' 路线复测通过');render()},800);
+function ledger() {
+  const b = db.cash.filter((t) => t.kind === "机构回款"),
+    c = db.cash.filter((t) => t.kind !== "机构回款");
+  return {
+    b: sum(b, (t) => t.value),
+    c: sum(c, (t) => t.value),
+    due:
+      sum(
+        db.works.filter((w) => w.state === "待回款"),
+        (w) => w.amount,
+      ) + (library?.paid ? 0 : library?.bill?.value || 0),
+    completed: db.runs.filter((x) => x.route).length,
+    open: db.tickets.filter((t) => !t.reply).length,
+    live: db.works.filter((x) => x.live).length,
+  };
 }
-function trySign(can){
- if(state.proj.signed){toast('该版本已签收');return}
- if(!can){toast('签收条件未满足：需两条路线通过且 F03 已关闭');return}
- openModal('确认签收','签收后 ZX-01 进入「已完成」，版本 V1.1 冻结；后续修改另建版本。','确认签收',()=>{
-   state.proj.signed=true;state.proj.stage='已完成';toast('已签收，报告已生成');render();
- });
+function lane(name, items) {
+  return (
+    '<div class="lane"><strong>' +
+    name +
+    '</strong><div class="flow">' +
+    items
+      .map(
+        ([n, k, l]) =>
+          '<button data-cmd="go" data-key="' +
+          k +
+          '">' +
+          n +
+          "<small>" +
+          esc(l) +
+          "</small></button>",
+      )
+      .join("<i>→</i>") +
+    "</div></div>"
+  );
 }
-function renderDelivery(){
- const p=state.proj,base={'测试中':2,'修改中':2,'待复测':0,'已完成':12};
- base[p.stage]=(base[p.stage]||0)+1;
- $('#dSt1').textContent=base['测试中'];$('#dSt2').textContent=base['修改中'];$('#dSt3').textContent=base['待复测'];$('#dSt4').textContent=base['已完成'];
- $('#dTag').textContent=p.stage;$('#dTag').className='tag '+(p.stage==='已完成'?'m':p.stage==='测试中'?'b':'p');
- $('#dVer').textContent=p.version;
- $('#dHi').textContent=p.f03==='已关闭'?'0':'1';
+function home() {
+  const m = ledger(),
+    work = db.works.filter(
+      (w) => !["已上架", "已下架", "已回款"].includes(w.state),
+    );
+  return (
+    '<div class="hero"><small class="gold">择叙　 /　 互动叙事平台</small><h1>从一份故事，到每一次选择</h1><p>机构委托与作者投稿共用一套创作、测试和审核流程。</p>' +
+    actions(
+      primary("登记机构委托", "client"),
+      go("新建平台作品", "edit/new"),
+      go("进入书架", "shelf"),
+    ) +
+    "</div>" +
+    stats([
+      ["机构项目", listWorks("B").length + (library ? 1 : 0)],
+      ["书架在售与免费作品", m.live],
+      ["读者完读 / 开读", m.completed + " / " + db.runs.length],
+      ["未处理反馈", m.open],
+    ]) +
+    section(
+      "业务流程",
+      lane("机构定制", [
+        ["需求报价", "orders", count("待报价") + " 待报价"],
+        ["创作", "author", "客户委托稿"],
+        ["引擎测试", "engine", "状态与分支"],
+        ["内容审核", "review", "审核记录"],
+        ["客户验收", "orders", count("待客户验收") + " 待验收"],
+        ["回款", "finance", money(m.b)],
+      ]) +
+        lane("平台发行", [
+          ["作者投稿", "author", listWorks("C").length + " 部作品"],
+          ["引擎测试", "engine", "两条路线"],
+          ["审核上架", "review", count("待上架") + " 待上架"],
+          ["阅读付费", "shelf", money(m.c)],
+          ["反馈修订", "tickets", m.open + " 待处理"],
+          ["经营分析", "stats", "选择与完读"],
+        ]) +
+        "<small>机构签收稿 → 登记改编授权 → 复制为独立平台稿 → 重新审核后上架</small>",
+      go("查看经营数据 ↗", "stats", "plain"),
+    ) +
+    '<div class="cols">' +
+    section(
+      "待办事项",
+      rows(
+        [
+          ...db.tickets
+            .filter((t) => !t.reply)
+            .map((t) =>
+              line("读者反馈 · " + t.id, t.note, go("查看", "tickets")),
+            ),
+          ...work.map((w) =>
+            line(
+              w.draft.title,
+              w.id + "　" + (w.kind === "B" ? w.client : "平台投稿"),
+              next(w),
+            ),
+          ),
+        ].slice(0, 6),
+      ),
+    ) +
+    section(
+      "最近交接",
+      db.log.length
+        ? rows(
+            db.log
+              .slice(0, 5)
+              .map((l) =>
+                line(labels[l.op] + " · " + l.id, l.time + "　" + l.who),
+              ),
+          )
+        : none(
+            "独立投稿可从创作中心打开《雨夜来信》。试读校友会项目请点上方“返回择叙”。",
+          ),
+      go("全部", "log", "plain"),
+    ) +
+    "</div>"
+  );
 }
-/* ============ 监管台 ============ */
-function admStats(){
- const pend=state.admin.subs.filter(x=>x.status==='待审核').length;
- return `<div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
-  <div class="stat"><b>12</b><p>创作者账号</p></div>
-  <div class="stat"><b>86</b><p>读者账号</p></div>
-  <div class="stat"><b>${pend}</b><p>待审核作品</p></div></div>`;
+function ordersPage(id) {
+  const cards = listWorks("B")
+    .filter((w) => !id || w.id === id)
+    .map((w) => {
+      let b = "";
+      if (w.state === "待报价") b = primary("测算并确认报价", "contract", w.id);
+      else if (w.state === "待客户验收")
+        b = primary("核对交付稿", "inspect", w.id);
+      else if (["待登记应收", "待回款", "已回款"].includes(w.state)) {
+        const child = db.works.find((y) => y.source === w.id);
+        b =
+          go("查看财务记录", "finance") +
+          (!w.permit
+            ? btn("登记改编授权", "permit", w.id)
+            : child
+              ? go("查看读者版 " + child.id, "author/" + child.id)
+              : primary("建立改编稿", "adapt", w.id));
+      } else b = next(w);
+      return section(
+        w.draft.title,
+        none(
+          w.client +
+            "　·　交期 " +
+            w.due +
+            "　·　" +
+            (w.amount ? money(w.amount) : "待报价"),
+        ) +
+          note(w.brief) +
+          (w.receipt
+            ? none("V" + w.receipt.v + " 客户回执　" + w.receipt.note)
+            : "") +
+          (w.permit ? none("改编范围　" + w.permit) : "") +
+          actions(
+            b,
+            btn("查看版本", "inspect", w.id),
+            go("全程追踪", "trace/" + w.id),
+          ),
+        tag(w.id + " · " + w.state),
+      );
+    })
+    .join("");
+  const z = library,
+    prior = db.works.find((w) => w.source === "ZX-01");
+  return (
+    heading(
+      "机构交付",
+      "从客户需求建档。确认价格后，编辑在创作中心接单。",
+      actions(
+        id ? go("全部项目", "orders") : "",
+        primary("登记机构委托", "client"),
+      ),
+    ) +
+    (id==="ZX-01"?"":cards) +
+    (z && (!id || id==="ZX-01")
+      ? section(
+          "旧图书馆的最后一封信",
+          none(
+            "校友会读书节 · " +
+              z.tag +
+              " · " +
+              z.score +
+              " 分　" +
+              (z.paid ? "已回款 "+money(z.price) : z.bill
+                ? "已登记应收 " + money(z.bill.value)
+                : z.receipt
+                  ? "客户已验收"
+                  : z.approved
+                    ? "已确认 " + money(z.price)
+                    : "待确认变更"),
+          ) +
+            actions(
+              go("查看专单","/s-delivery"),go("查看结算","/s-cockpit"),go("全程追踪","trace/ZX-01"),
+              z.bill
+                ? prior
+                  ? go("查看改编稿", "author/" + prior.id)
+                  : btn("授权并建立改编稿", "permit", "ZX-01")
+                : "",
+            ),
+          tag("ZX-01 · 深度演练"),
+        )
+      : "")
+  );
 }
-function renderAdmin(){
- const a=state.admin;
- if(!a.logged){
-  $('#admBody').innerHTML=`<div class="g"><b class="h2s">管理员登录</b><p class="sm mt6">监管作者投稿与本机读者、创作者账号。此页面只监听本机。</p>
-   <input class="input-box mt10" id="admPass" type="password" placeholder="管理员密码（演示：任意密码可登录）"/>
-   <button class="btn mt10" style="width:100%" onclick="admLogin()">登录监管台</button></div>`;
-  return;
- }
- const list=a.subs.map(x=>{
-  const act=x.status==='待审核'?`<div class="row mt6"><button class="btn ghost mini" onclick="admView('${x.id}')">查看正文</button><div><button class="btn ghost mini" onclick="admReview('${x.id}','no')">退回</button> <button class="btn mini" onclick="admReview('${x.id}','ok')">通过</button></div></div>`:
-   `<p class="xs mt6">审核意见：${x.note||'（无）'}</p>`;
-  const tag=x.status==='已通过'?'m':x.status==='已退回'?'r':'p';
-  return `<div class="g-flat"><div class="row"><b style="font-size:13px">${x.title}</b><span class="tag ${tag}">${x.status}</span></div>
-   <p class="xs mt6">${x.author} · ${x.id}</p><p class="sm mt6">${x.intro}</p>${act}</div>`;
- }).join('');
- $('#admBody').innerHTML=`
-  <div class="g">${admStats()}
-   <div class="row mt10"><button class="btn ghost mini" onclick="admImport()">导入投稿 JSON</button><button class="btn ghost mini" onclick="admLogout()">退出登录</button></div></div>
-  <div class="g"><b class="h2s">投稿审核</b><div class="hr"></div>${list}</div>
-  <div class="g"><b class="h2s">账号监管</b>
-   <p class="sm mt6">创作者：M01 项目负责人 · M02 内容编辑 · M03 测试员 …共 12 个<br/>读者：夜航西飞（R-1021）· 林间雨（R-1088）…共 86 个</p></div>`;
+function authorPage(id) {
+  const list = db.works.filter(
+    (w) => w.state !== "待报价" && (!id || id === w.id),
+  );
+  return (
+    heading(
+      "创作中心",
+      "机构稿与平台稿共用编辑器，客户验收稿单独保留。",
+      actions(
+        id ? go("全部稿件", "author") : "",
+        btn("选取本机投稿","drafts"),
+        btn("导入原投稿 JSON", "load"),
+        go("新建作品", "edit/new", "primary"),
+      ),
+    ) +
+    '<div class="shelf">' +
+    list
+      .map((w) => {
+        const runs = db.runs.filter((y) => y.id === w.id),
+          n = db.tickets.filter((y) => y.id === w.id && !y.reply).length;
+        return section(
+          w.draft.title,
+          none(
+            w.id +
+              " · V" +
+              w.v +
+              " · " +
+              (w.client || w.draft.author) +
+              (w.source ? "　来自 " + w.source + " / " + w.sourceV : ""),
+          ) +
+            none(w.draft.intro) +
+            (w.note ? note(w.note) : "") +
+            (w.kind === "C"
+              ? none(
+                  "完读 " +
+                    runs.filter((y) => y.route).length +
+                    " / " +
+                    runs.length +
+                    "　·　待回应 " +
+                    n +
+                    " 条",
+                )
+              : "") +
+            actions(
+              ["草稿", "已退回", "未通过", "已测试"].includes(w.state)
+                ? go("编辑稿件", "edit/" + w.id, "primary")
+                : ["已上架", "已下架"].includes(w.state)
+                  ? btn("新建修订版", "revision", w.id)
+                  : next(w),
+              ["草稿", "未通过", "已测试"].includes(w.state)
+                ? go("引擎测试", "engine/" + w.id)
+                : "",
+              btn("预览", "inspect", w.id),
+              go("全程追踪", "trace/" + w.id),
+              n ? go("查看反馈", "tickets") : "",
+            ),
+          tag(w.state),
+        );
+      })
+      .join("") +
+    "</div>"
+  );
 }
-function admLogin(){
- const v=$('#admPass').value.trim();
- if(!v){toast('请输入管理员密码');return}
- state.admin.logged=true;toast('监管会话已建立（8 小时有效）');render();
+function studioDrafts(){
+  const a=JSON.parse(localStorage.getItem("zexu.public.authorDrafts.v1")||"[]");
+  return Array.isArray(a)?a.filter(d=>typeof d?.id==="string" && typeof d.body==="string"):[];
 }
-function admLogout(){openModal('退出监管台','退出后需重新登录才能继续审核。','退出',()=>{state.admin.logged=false;toast('监管会话已结束');render()})}
-function admImport(){
- state.admin.subs.push({id:'S-04',title:'《雾中灯塔》',author:'周砚',status:'待审核',note:'',intro:'海边悬疑短篇，投稿 JSON 导入。',body:'（演示正文）雾散之前，灯塔看守人收到第三十封航海日志…'});
- toast('投稿 JSON 已导入：编号 S-04，状态待审核');render();
+function useSubmission(obj){
+  imported={...sample,title:obj.title||"",author:obj.author||"",intro:obj.intro||"",start:obj.body,a:"",b:"",ea:"",eb:""};
+  goto("edit/new");
+  toast("已载入投稿，请补全两项行动和结局");
 }
-function admView(id){
- const x=state.admin.subs.find(s=>s.id===id);if(!x)return;
- openModal(x.title+' · 正文',x.author+' · '+x.intro+'\n\n'+x.body,'关闭');
+let imported;
+function editor(id) {
+  const w = byId(db, id),
+    x = w?.draft ||
+      imported || {
+        ...sample,
+        title: "",
+        author: "",
+        intro: "",
+        start: "",
+        a: "",
+        b: "",
+        ea: "",
+        eb: "",
+      };
+  if (w && !["草稿", "已退回", "未通过", "已测试"].includes(w.state))
+    return authorPage(id);
+  return (
+    heading(
+      w ? "编辑 " + w.id + " · V" + w.v : "创作平台作品",
+      "设置一个选择点和两个不同结局。两条行动分别消耗行动点。",
+      actions(btn("填入示例", "fill"), go("返回创作中心", "author")),
+    ) +
+    section(
+      "作品设定",
+      (w?.brief ? note(w.brief) : "") +
+        (w?.note ? note("上一轮意见　" + w.note) : "") +
+        form(
+          w ? "draft" : "create",
+          w?.id || "",
+          input("title", "作品名", x.title) +
+            input("author", "笔名或创作组", x.author) +
+            input("intro", "内容简介", x.intro, "text", true) +
+            select("style", "开场风格", Object.keys(styleLine), x.style) +
+            input("budget", "初始行动点", x.budget, "number") +
+            input("start", "开场正文", x.start, "area", true) +
+            ["a", "b"]
+              .map(
+                (k) =>
+                  input(k, k.toUpperCase() + " · 行动", x[k]) +
+                  input("c" + k, "消耗点数", x["c" + k], "number") +
+                  input(
+                    "e" + k,
+                    "结局 " + k.toUpperCase(),
+                    x["e" + k],
+                    "area",
+                    true,
+                  ),
+              )
+              .join("") +
+            (w?.kind === "B"
+              ? ""
+              : input(
+                  "price",
+                  "单本价格（元，0 表示免费）",
+                  x.price,
+                  "number",
+                )),
+          "保存并进入引擎测试",
+        ),
+    )
+  );
 }
-function admReview(id,mode){
- const x=state.admin.subs.find(s=>s.id===id);if(!x)return;
- openSheet(mode==='ok'?'通过 '+x.title:'退回 '+x.title,
-  `<textarea id="rvNote" class="input-box" rows="3" placeholder="${mode==='ok'?'审核意见（可留空）':'请写明退回原因'}"></textarea>
-   <button class="btn mt10" style="width:100%" onclick="admSubmit('${id}','${mode}')">${mode==='ok'?'确认通过':'确认退回'}</button>`);
+function preview(x) {
+  return (
+    tag(x.style + " · " + x.budget + " 点") +
+    none(x.intro) +
+    '<div class="prose">' +
+    esc(styleLine[x.style] + x.start) +
+    "</div>" +
+    test(x)
+      .map(
+        (t) =>
+          '<div class="record"><strong>' +
+          t.k.toUpperCase() +
+          "　" +
+          esc(t.text) +
+          "　·　消耗 " +
+          t.cost +
+          " 点</strong><p>" +
+          esc(t.end) +
+          "</p></div>",
+      )
+      .join("")
+  );
 }
-function admSubmit(id,mode){
- const note=$('#rvNote').value.trim();
- const x=state.admin.subs.find(s=>s.id===id);
- if(mode==='no'&&!note){toast('请写明退回原因');return}
- x.status=mode==='ok'?'已通过':'已退回';x.note=note;
- closeOvl('sheet');toast(x.id+' 已'+x.status);render();
+function enginePage(id) {
+  const list = db.works.filter(
+    (w) => w.state !== "待报价" && (!id || w.id === id),
+  );
+  return (
+    heading(
+      "引擎中枢",
+      "逐条检查选择、行动点余额与结局。风格模板只改变开场，不改变分支规则。",
+      id ? go("全部作品", "engine") : "",
+    ) +
+    stats([
+      ["已测版本", db.works.filter((w) => w.tests.length).length],
+      [
+        "当前异常路线",
+        sum(db.works, (w) => w.tests.filter((t) => !t.ok).length),
+      ],
+      ["累计选择", ledger().completed],
+      ["共用引擎作品", db.works.filter((w) => w.state !== "待报价").length],
+    ]) +
+    list
+      .map((w) =>
+        section(
+          w.draft.title + "　V" + w.v,
+          none(
+            w.id + " · " + w.draft.style + " · 初始 " + w.draft.budget + " 点",
+          ) +
+            table(
+              "分支|读者行动|消耗|余额|测试结果",
+              test(w.draft).map((t, i) => [
+                t.k.toUpperCase(),
+                t.text,
+                t.cost,
+                t.remain,
+                !w.tests.length
+                  ? "未测试"
+                  : t.ok
+                    ? "通过"
+                    : t.remain < 0
+                      ? "行动点不足"
+                      : "检查选项和结局是否不同",
+              ]),
+            ) +
+            actions(
+              ["草稿", "未通过", "已测试"].includes(w.state)
+                ? primary("运行双路线测试", "test", w.id)
+                : "",
+              w.state === "已测试"
+                ? primary("提交审核", "submit", w.id)
+                : ["草稿", "未通过", "已退回"].includes(w.state)
+                  ? go("返回编辑", "edit/" + w.id)
+                  : next(w),
+              btn("查看实际正文", "inspect", w.id),
+            ),
+          tag(w.state),
+        ),
+      )
+      .join("") +
+    ""
+  );
 }
-/* ============ 汇总渲染 ============ */
-function updateAll(){
- renderReader();renderEnding&&renderEnding();
- renderNodes&&renderNodes();renderFeedback&&renderFeedback();
- renderAccept&&renderAccept();renderDelivery&&renderDelivery();
- renderAdmin&&renderAdmin();
+function reviewPage(id) {
+  const list = db.works
+    .filter(
+      (w) =>
+        (w.live ||
+          ["待审核", "待上架", "已下架", "已退回", "待客户验收"].includes(
+            w.state,
+          )) &&
+        (!id || id === w.id),
+    )
+    .sort(
+      (a, b) => Number(b.state === "待审核") - Number(a.state === "待审核"),
+    );
+  return (
+    heading(
+      "内容监管",
+      "逐版审阅正文和结局，退回必须说明原因。机构稿通过后送客户，平台稿通过后待上架。",
+      id ? go("全部稿件", "review") : "",
+    ) +
+    stats([
+      ["待审核", count("待审核")],
+      ["待上架", count("待上架")],
+      ["退回修改", count("已退回")],
+      ["展示读者档案", db.readers.length],
+    ]) +
+    section(
+      "审核与发行",
+      rows(
+        list.map((w) =>
+          line(
+            w.draft.title + " · " + w.state,
+            w.id +
+              " / V" +
+              w.v +
+              "　" +
+              (w.client || w.draft.author) +
+              (w.live ? " · 在架 V" + w.live.v : ""),
+            actions(
+              btn(
+                w.state === "待审核" ? "审阅正文" : "查看稿件",
+                "inspect",
+                w.id,
+              ),
+              ["待上架", "已下架"].includes(w.state)
+                ? primary("上架", "shelve", w.id)
+                : "",
+              w.live ? btn("下架", "withdraw", w.id, "bad") : "",
+              w.state === "已退回" ? go("去修订", "edit/" + w.id) : "",
+            ),
+          ),
+        ),
+      ),
+    ) +
+    section(
+      "审核记录",
+      rows(
+        db.log
+          .filter((e) =>
+            ["reject", "approve", "withdraw", "shelve", "return"].includes(
+              e.op,
+            ),
+          )
+          .slice(0, 10)
+          .map((e) =>
+            line(
+              e.id + "　" + labels[e.op] + "　" + e.desc,
+              e.who + " · " + e.time,
+            ),
+          ),
+      ),
+    ) +
+    section(
+      "本机角色与读者",
+      none(
+        "负责人 M01 负责报价、审核与财务，编辑 M02 负责内容，测试员 M03 负责路线检查。单人演练可操作全部岗位。",
+      ) +
+        none(
+          "演练读者　" +
+            db.readers.join("、") +
+            "",
+        ),
+    )
+  );
 }
-function init(){
- buildTabs();
- const hash=(location.hash||'').replace(/^#\/?/,'');
- if(hash&&document.getElementById(hash))state.screen=hash;
- render();
+function shelfPage(id) {
+  const active = member(db, reader, today()),
+    on = db.works.filter((w) => w.live && (!id || id === w.id));
+  return (
+    heading(
+      "读者书架",
+      "切换读者可查看各自的购买记录、选择史和反馈回复。",
+      actions(
+        '<select id="reader" aria-label="切换读者">' +
+          db.readers
+            .map(
+              (r) =>
+                "<option " +
+                (r === reader ? "selected" : "") +
+                ">" +
+                esc(r) +
+                "</option>",
+            )
+            .join("") +
+          "</select>",
+        btn("添加读者", "reader"),
+        active ? tag("月订阅有效") : btn("模拟订阅 ¥19 / 30天", "subscribe"),
+      ),
+    ) +
+    (id ? go("← 全部在架作品", "shelf", "plain") : "") +
+    '<div class="shelf">' +
+    on
+      .map((w) => {
+        const x = w.live,
+          access = owned(db, reader, w, today());
+        return (
+          '<section class="book">' +
+          bar(
+            tag(x.style),
+            tag(!x.price ? "免费" : access ? "已解锁" : money(x.price), "wait"),
+          ) +
+          "<h2>" +
+          esc(x.title) +
+          "</h2><small>" +
+          esc(x.author) +
+          "　·　" +
+          w.id +
+          " / V" +
+          x.v +
+          "</small>" +
+          none(x.intro) +
+          actions(
+            access
+              ? primary("开始阅读", "start", w.id)
+              : primary("模拟买断 " + money(x.price), "unlock", w.id),
+            btn("试读开头", "excerpt", w.id),
+          ) +
+          "</section>"
+        );
+      })
+      .join("") +
+    "</div>" +
+    (!on.length ? note("当前没有在架作品，请到内容监管查看。") : "") +
+    section(
+      "我的选择史",
+      rows(
+        db.runs
+          .filter((r) => r.reader === reader)
+          .reverse()
+          .map((r) =>
+            line(
+              r.snap.title + "　V" + r.snap.v,
+              r.time +
+                " · " +
+                (r.route
+                  ? "选择 " + r.route.toUpperCase() + "　" + r.snap[r.route]
+                  : "未完读"),
+              go(r.route ? "回顾与反馈" : "继续阅读", "read/" + r.no),
+            ),
+          ),
+      ),
+    ) +
+    section(
+      "我的模拟消费",
+      rows(
+        db.cash
+          .filter((t) => t.reader === reader)
+          .map((t) =>
+            line(
+              t.kind + " · " + (t.id || "全书架"),
+              t.time + (t.until ? " 至 " + t.until : ""),
+              money(t.value),
+            ),
+          ),
+      ),
+    ) +
+    (location.protocol!=="file:"
+      ? section(
+          "四章长篇专区",
+          none(
+            "原读者站单独保存长篇进度，阅读量不计入本次演练。",
+          ) + link("进入长篇", "./index.html"),
+        )
+      : "")
+  );
 }
-init();
+function readPage(no) {
+  const r = db.runs.find((x) => x.no === +no && x.reader === reader);
+  if (!r) return shelfPage();
+  const x = r.snap,
+    k = r.route,
+    t = db.tickets.find((t) => t.run === r.no);
+  return (
+    heading(
+      x.title,
+      x.author + "　/　" + r.id + " · V" + x.v + "　/　" + reader,
+      go("返回书架", "shelf"),
+    ) +
+    '<section class="paper">' +
+    bar(
+      tag(x.style),
+      tag("行动点 " + (k ? r.remain : x.budget) + " / " + x.budget, "wait"),
+    ) +
+    '<div class="prose">' +
+    esc(styleLine[x.style] + x.start) +
+    "</div>" +
+    (k
+      ? note(
+          k.toUpperCase() +
+            "　" +
+            x[k] +
+            "　·　消耗 " +
+            x["c" + k] +
+            " 点，剩余 " +
+            r.remain +
+            " 点",
+        ) +
+        '<div class="prose">' +
+        esc(x["e" + k]) +
+        "</div>" +
+        (t
+          ? note(
+              "我的反馈　" +
+                t.note +
+                "\n" +
+                (t.reply ? "回复　" + t.reply : "已送至反馈处理"),
+            )
+          : form(
+              "feedback",
+              r.no,
+              select("stars", "评分（星）", ["5", "4", "3", "2", "1"], "5") +
+                input("note", "阅读反馈", "", "area", true),
+              "提交反馈",
+            )) +
+        actions(go("查看选择史", "shelf"), go("查看反馈处理", "tickets"))
+      : actions(
+          ...test(x).map((t) =>
+            primary(
+              t.k.toUpperCase() + "　" + t.text + " · " + t.cost + " 点",
+              "choose",
+              r.no + "/" + t.k,
+            ),
+          ),
+        )) +
+    "</section>"
+  );
+}
+function ticketPage() {
+  return (
+    heading(
+      "反馈处理",
+      "每条反馈都指向读者当时看到的版本、行动与结局。",
+      go("进入书架", "shelf"),
+    ) +
+    (db.tickets.length
+      ? [...db.tickets]
+          .reverse()
+          .map((t) => {
+            const w = byId(db, t.id),
+              r = db.runs.find((x) => x.no === t.run);
+            return section(
+              "F" + t.no + " · " + r.snap.title,
+              none(
+                t.id +
+                  " · V" +
+                  t.version +
+                  " / " +
+                  t.reader +
+                  " · " +
+                  t.stars +
+                  " 星　" +
+                  t.time,
+              ) +
+                note(r.snap[t.route] + " → " + r.snap["e" + t.route]) +
+                none("读者意见　" + t.note) +
+                (t.reply
+                  ? note("回复　" + t.reply)
+                  : actions(
+                      ["已上架", "已下架"].includes(w.state)
+                        ? primary("建立修订版", "revision", w.id)
+                        : next(w),
+                      btn("回复并关闭", "close", t.no),
+                    )),
+              tag(t.reply ? "已回复" : "待处理", t.reply ? "" : "wait"),
+            );
+          })
+          .join("")
+      : section(
+          "暂无反馈",
+          none("在读者书架中读完一条路线并提交意见，原版本与选择将一并带入。"),
+        ))
+  );
+}
+function financePage() {
+  const m = ledger(),
+    list = listWorks("B").filter((w) => w.amount);
+  return (
+    heading(
+      "财务台账",
+      "模拟金额以元计。机构款凭回执登记应收，确认回款后才进入实收。",
+      btn("导出收款明细", "csv"),
+    ) +
+    stats([
+      ["机构未收", money(m.due)],
+      ["机构已收", money(m.b)],
+      ["平台已收", money(m.c)],
+      ["模拟实收合计", money(m.b + m.c)],
+    ]) +
+    section(
+      "机构合同",
+      rows([
+        ...list.map((w) =>
+          line(
+            w.id + " · " + w.client + "　" + money(w.amount),
+            w.draft.title +
+              "　" +
+              w.state +
+              (w.receipt ? " · 回执 V" + w.receipt.v : ""),
+            w.state === "待登记应收"
+              ? primary("登记应收", "invoice", w.id)
+              : w.state === "待回款"
+                ? primary("确认模拟回款", "pay", w.id)
+                : go("查看项目", "orders/" + w.id),
+          ),
+        ),
+        ...(library
+          ? [
+              line(
+                "ZX-01 · 校友会　" + money(library.price),
+                library.paid?"已收款":library.bill?"已登记应收，等待回款":library.receipt?"已验收，待登记应收":"交付中",
+                go(library.paid?"查看原单":library.receipt?"前往结算":"查看交付",library.receipt?"/s-cockpit":"/s-delivery"),
+              ),
+            ]
+          : []),
+      ]),
+    ) +
+    section(
+      "实收流水",
+      table(
+        "时间|类别|编号|客户或读者|金额",
+        db.cash
+          .slice()
+          .reverse()
+          .map((t) => [
+            t.time,
+            t.kind,
+            t.id || "全书架",
+            t.client || t.reader,
+            money(t.value),
+          ]),
+      ),
+    )
+  );
+}
+const percent = (a, b) => (b ? ((100 * a) / b).toFixed(1) + "%" : "—");
+function statsPage() {
+  const m = ledger(),
+    payers = new Set(db.cash.filter((t) => t.reader).map((t) => t.reader));
+  return (
+    heading(
+      "经营驾驶舱",
+      "统计本次演练的累计记录。读者消费按昵称去重，完读按阅读轮次计算。",
+      btn("导出经营数据", "metrics"),
+    ) +
+    stats([
+      ["机构实收", money(m.b)],
+      ["读者实收", money(m.c)],
+      ["付费读者 / 档案", percent(payers.size, db.readers.length)],
+      ["完读率", percent(m.completed, db.runs.length)],
+    ]) +
+    section(
+      "作品与路线",
+      table("编号|平台作品|开读|完读|选择 A|选择 B|待处理反馈", metricRows()) +
+        actions(go("查看反馈", "tickets"), go("调整新版本", "author")),
+    ) +
+    '<div class="cols">' +
+    section(
+      "机构交付",
+      rows([
+        line(
+          "已验收项目",
+          "以客户回执计数",
+          listWorks("B").filter((w) => w.receipt).length +
+            Number(!!library?.receipt),
+        ),
+        line("待收款", "未并入实收", money(m.due)),
+        line(
+          "已授权改编稿",
+          "独立稿件编号",
+          db.works.filter((w) => w.source).length,
+        ),
+      ]),
+      go("财务明细", "finance", "plain"),
+    ) +
+    section(
+      "平台消费",
+      rows(
+        ["单本", "月订阅"].map((k) => {
+          const a = db.cash.filter((t) => t.kind === k);
+          return line(k, a.length + " 笔", money(sum(a, (t) => t.value)));
+        }),
+      ) +
+        none(
+          "当前 " +
+            db.readers.length +
+            " 个演练读者档案，" +
+            payers.size +
+            " 个有消费。无阅读时完读率显示横线。",
+        ),
+    ) +
+    "</div>" +
+    ""
+  );
+}
+function metricRows() {
+  return listWorks("C").map((w) => {
+    const a = db.runs.filter((r) => r.id === w.id);
+    return [
+      w.id,
+      w.live?.title || w.draft.title,
+      a.length,
+      a.filter((x) => x.route).length,
+      ...["a", "b"].map((k) => a.filter((x) => x.route === k).length),
+      db.tickets.filter((t) => t.id === w.id && !t.reply).length,
+    ];
+  });
+}
+function logPage() {
+  return (
+    heading(
+      "操作记录",
+      "按时间倒序。重置仅清除当前平台演练数据，图书馆专单、原投稿草稿与长篇进度保留。",
+      btn("重置平台演练", "reset", "", "bad"),
+    ) +
+    section(
+      "交接流水",
+      table(
+        "时间|经手人|业务编号|操作|说明",
+        db.log.map((l) => [l.time, l.who, l.id, labels[l.op], l.desc]),
+      ),
+    )
+  );
+}
+function render() {
+  const portal = document.getElementById("portal");
+  if (portal && window.storyHub) {
+    const opened = !location.hash || location.hash.startsWith("#/");
+    portal.hidden = !opened;
+    $("office").hidden = opened;
+    $("portalstyle").media = opened ? "all" : "not all";
+    $("officestyle").media = opened ? "not all" : "all";
+    if (opened) {
+      window.storyHub.draw();
+      return;
+    }
+  }
+  const [key = "home", id] = location.hash.slice(1).split("/"),
+    page = key || "home",
+    active = page === "edit" ? "author" : page === "read" ? "shelf" : page;
+  $("nav").innerHTML = Object.entries(pages)
+    .map(
+      ([k, [title, path]]) =>
+        (({ orders: "业务办理", finance: "管理决策" })[k]
+          ? "<small>" +
+            { orders: "业务办理", finance: "管理决策" }[k] +
+            "</small>"
+          : "") +
+        '<button data-cmd="go" data-key="' +
+        k +
+        '" class="' +
+        (active === k ? "on" : "") +
+        '"><svg viewBox="0 0 24 24"><path d="' +
+        path +
+        '"/></svg>' +
+        title +
+        "</button>",
+    )
+    .join("");
+  $("user").innerHTML =
+    (role === "demo"
+      ? "全部岗位"
+      : role +
+        " · " +
+        { M01: "负责人", M02: "内容编辑", M03: "测试员" }[role]) +
+    "<br><small>" +
+    (local ? "本浏览器保存" : "本机 SQLite") +
+    "</small>";
+  $("crumb").textContent =
+    "择叙业务系统　/　" + (pages[active]?.[0] || "业务总览");
+  $("tools").innerHTML =
+    tag(
+      local
+        ? "本浏览器保存 · 模拟数据"
+        : (role === "demo" ? "单人演练" : role) + " · SQLite",
+    ) +
+    (portal ? go("← 返回择叙", "/s-home") : link("← 返回择叙", "/portal")) +
+    (portal ? go("交付进度", "/s-delivery") : btn("使用说明", "help")) +
+    btn("演练指南","help") + btn("刷新", "refresh") +
+    (local ? "" : link("质量台", "/studio") + btn("退出", "logout"));
+  $("root").innerHTML = (
+    {
+      home,
+      trace: tracePage,
+      orders: ordersPage,
+      author: authorPage,
+      edit: editor,
+      engine: enginePage,
+      review: reviewPage,
+      shelf: shelfPage,
+      read: readPage,
+      tickets: ticketPage,
+      finance: financePage,
+      stats: statsPage,
+      log: logPage,
+    }[page] || home
+  )(id);
+}
+function download(metrics) {
+  const m = ledger();
+  const body = metrics
+    ? [
+        ["机构实收", "平台实收", "机构未收", "开读", "完读", "待处理反馈"],
+        [m.b, m.c, m.due, db.runs.length, m.completed, m.open],
+        [],
+        ["编号", "平台作品", "开读", "完读", "选择 A", "选择 B", "待处理反馈"],
+        ...metricRows(),
+      ]
+    : [
+        ["时间", "类别", "编号", "客户或读者", "金额", "收款状态"],
+        ...db.cash.map((t) => [
+          t.time,
+          t.kind,
+          t.id || "全书架",
+          t.client || t.reader,
+          t.value,
+          "已收",
+        ]),
+        ...db.works
+          .filter((w) => w.state === "待回款")
+          .map((w) => [
+            w.invoiced,
+            "机构应收",
+            w.id,
+            w.client,
+            w.amount,
+            "待收",
+          ]),
+        ...(library?.bill && !library.paid
+          ? [
+              [
+                library.bill.stamp || "",
+                "专单应收",
+                "ZX-01",
+                "校友会",
+                library.bill.value,
+                "待收",
+              ],
+            ]
+          : []),
+      ];
+  const csv = body
+    .map((row) =>
+      row
+        .map(
+          (v) =>
+            '"' +
+            String(v)
+              .replace(/^([\s]*[=+@-])/, "'$1")
+              .replaceAll('"', '""') +
+            '"',
+        )
+        .join(","),
+    )
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
+  );
+  a.download = "择叙" + (metrics ? "经营数据" : "收款台账") + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const getRun = (n) =>
+  db.runs.find((r) => r.no === Number(n) && r.reader === reader);
+const reasonField = (t) => input("note", t, "", "area", true);
+function estimate() {
+  const f = $("modal").querySelector('form[data-op="contract"]');
+  if (!f) return;
+  const { edit, qa, fee, rate } = Object.fromEntries(new FormData(f)),
+    cost = edit * 80 + qa * 60 + Number(fee);
+  $("estimate").textContent =
+    rate > 80
+      ? "毛利率须在 0 至 80 之间"
+      : "预计成本 " +
+        money(cost) +
+        "　·　报价 " +
+        money(Math.ceil((100 * cost) / (100 - rate))) +
+        "　·　按整元向上取整";
+}
+function inspect(w) {
+  let body =
+    none(
+      w.id +
+        " / V" +
+        w.v +
+        "　" +
+        (w.client || w.draft.author) +
+        "　" +
+        w.state +
+        (w.kind === "C" ? "　定价 " + money(w.draft.price) : ""),
+    ) +
+    (w.brief ? note(w.brief) : "") +
+    (w.source
+      ? note("改编自 " + w.source + " / " + w.sourceV + "　" + w.permission)
+      : "") +
+    preview(w.draft);
+  if (w.history.length)
+    body +=
+      "<details><summary>以往版本（" +
+      w.history.length +
+      "）</summary>" +
+      w.history
+        .map((h) =>
+          section(
+            "V" + h.v + "　" + h.title,
+            none(h.note || "曾经发行") + preview(h),
+          ),
+        )
+        .join("") +
+      "</details>";
+  if (w.note) body += note("上次意见　" + w.note);
+  const review = w.state === "待审核";
+  if (review || w.state === "待客户验收")
+    body += form(
+      "decision",
+      w.id,
+      reasonField(
+        review
+          ? "审核意见（核对内容来源、选择与两个结局）"
+          : "客户回执（逐条核对交付范围和结局）",
+      ),
+      review ? "审核通过" : "确认客户验收",
+    ).replace(
+      "</form>",
+      '<button type="submit" class="bad" value="back">' +
+        (review ? "退回修改" : "客户退回") +
+        "</button></form>",
+    );
+  popup(w.draft.title, body);
+}
+async function handle(cmd, key) {
+  const w = byId(db, key),
+    title = labels[cmd];
+  switch (cmd) {
+    case "go":
+      if(key==="edit/new") imported=null;
+      $("modal").close();
+      return goto(key);
+    case "dismiss":
+      return $("modal").close();
+    case "refresh":
+      await window.storyHub.sync();
+      return toast("已同步最新业务记录");
+    case "help":
+      return popup(
+        "平台演练指南",
+        section(
+          "机构业务",
+          none(
+            "在机构交付中打开 B-01，测算并确认报价。进入编辑稿件，保存后运行双路线测试，提交审核。审阅正文并写明意见，通过后核对交付稿，确认客户验收。到财务台账登记应收，再确认模拟回款。",
+          ) + go("前往机构交付", "orders"),
+        ) +
+          section(
+            "从交付稿到书架",
+            none(
+              "在已验收项目登记改编授权，建立独立读者版。保存、测试并通过审核后上架。也可以在创作中心自行投稿，或直接审核预置稿 C-03。",
+            ) + go("查看待审核稿", "review"),
+          ) +
+          section(
+            "从读者到编辑",
+            none(
+              "在书架试读、模拟买断或订阅，选择行动后提交反馈。编辑可按原版本建立修订版。到经营驾驶舱查看完读和收款。",
+            ) + go("前往书架", "shelf"),
+          ) +
+          note(
+            "所有金额和授权仅为课堂模拟。" +
+              (local ? "当前浏览器本地保存。" : "本机共享，换岗后请刷新。") +
+              "可在操作记录中重置演练。",
+          ),
+      );
+    case "logout":
+      await fetch("/action", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ op: "logout" }),
+      });
+      sessionStorage.removeItem("zexu-session");
+      return location.replace("/studio");
+    case "client":
+      return popup(
+        title,
+        form(
+          cmd,
+          "",
+          input("client", "委托单位") +
+            input("title", "项目名称") +
+            input("due", "约定交期", "", "date") +
+            input("brief", "客户需求与验收标准", "", "area", true),
+          "保存委托",
+        ),
+      );
+    case "contract":
+      popup(
+        "测算报价 · " + w.client,
+        none(
+          "编辑 80 元/小时，测试 60 元/小时。报价按预计成本除以（1 − 目标毛利率）计算。",
+        ) +
+          form(
+            cmd,
+            key,
+            input("edit", "编辑工时", 10, "number") +
+              input("qa", "测试工时", 6, "number") +
+              input("fee", "其他费用（元）", 40, "number") +
+              input("rate", "目标毛利率（%）", 25, "number") +
+              '<div class="full note" id="estimate"></div>',
+            title,
+          ),
+      );
+      return estimate();
+    case "fill": {
+      const f = document.querySelector("#root form"),
+        b = byId(db, f.dataset.id)?.kind === "B";
+      for (const [k, v] of Object.entries(b ? museum : sample)) {
+        if (b && ["title", "intro"].includes(k)) continue;
+        if (f.elements.namedItem(k)) f.elements.namedItem(k).value = v;
+      }
+      return toast("示例已填入，保存后生效");
+    }
+    case "drafts": {
+      const drafts=studioDrafts();
+      return popup("从原投稿页选取草稿",none("只读取同一浏览器里保存的草稿。选中的正文将复制到开场，原稿保持不变。")+
+        (drafts.length ? rows(drafts.map(d=>line(d.title||"未命名作品",(d.author||"未署名")+" · "+d.body.length+" 字",btn("选取草稿","useDraft",d.id)))) : note("暂未找到本机草稿。可以在原投稿页保存一篇，或返回导入投稿 JSON。"))+
+        link("原投稿页","./studio.html#submit"));
+    }
+    case "useDraft": {
+      const d=studioDrafts().find(a=>a.id===key);
+      need(d?.body.trim(),"请先在作者端补全正文并保存");
+      need(d.body.length<=6000,"请在投稿页另存不超过 6000 字的开场片段");
+      $("modal").close();
+      return useSubmission(d);
+    }
+    case "load": {
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = ".json";
+      file.onchange = async () => {
+        try {
+          const obj = JSON.parse(await file.files[0].text());
+          need(
+            obj.format === "zexu-author-submission-v1" &&
+              typeof obj.body === "string" &&
+              obj.body.trim(),
+            "请选择择叙作者端导出的投稿 JSON",
+          );
+          need(
+            obj.body.length <= 6000,
+            "短篇开场最多 6000 字，请先选取开场段落",
+          );
+          useSubmission(obj);
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+      return file.click();
+    }
+    case "inspect":
+      return inspect(w);
+    case "test":
+    case "submit":
+    case "shelve":
+    case "revision":
+    case "adapt":
+      return save(
+        { op: cmd, id: key },
+        (id) =>
+          ({
+            test: "engine/",
+            submit: "review/",
+            shelve: "shelf/",
+            revision: "edit/",
+            adapt: "edit/",
+          })[cmd] + id,
+      );
+    case "withdraw":
+    case "permit":
+    case "close":
+      return popup(
+        title,
+        form(
+          cmd,
+          key,
+          reasonField(
+            {
+              withdraw: "下架原因",
+              permit: "模拟授权依据、范围和使用期限",
+              close: "给读者的回复",
+            }[cmd],
+          ),
+          key === "ZX-01" ? "确认授权并建立改编稿" : title,
+        ),
+      );
+    case "reader":
+      return popup(
+        title,
+        form(cmd, "", input("reader", "演练昵称"), "添加并切换"),
+      );
+    case "excerpt":
+      return popup(
+        w.live.title,
+        '<div class="prose">' +
+          esc(styleLine[w.live.style] + w.live.start) +
+          "</div>",
+      );
+    case "start":
+      return save({ op: cmd, id: key, reader }, "read/" + (db.runs.length + 1));
+    case "choose": {
+      const [n, route] = key.split("/"),
+        r = getRun(n);
+      return save({ op: cmd, id: r.id, reader, run: r.no, route }, "read/" + n);
+    }
+    case "reset":
+    case "invoice":
+    case "pay":
+    case "unlock":
+    case "subscribe": {
+      const msg = {
+        reset:
+          "将清空本次平台演练的全部操作并恢复样本。" +
+          (local ? "" : "这会影响本机所有协作岗位。") +
+          "本操作无法撤销。",
+        invoice: "按签收版本登记应收，不增加实收。",
+        pay: "确认已收到对应机构款项，将结清本笔应收。",
+        unlock: reader + " 将买断本书，同一读者无需重复购买。",
+        subscribe: reader + " 将支付 19 元，获得 30 天全书架阅读权。",
+      }[cmd];
+      return popup(
+        title || "重置平台演练",
+        (w
+          ? none(
+              w.id +
+                " · " +
+                w.draft.title +
+                "　" +
+                money(w.amount ?? w.live.price),
+            )
+          : "") +
+          note(msg) +
+          none("仅作演练，不会发生真实支付。") +
+          form(cmd, key, "", cmd === "reset" ? "确认重置" : "确认" + title),
+      );
+    }
+    case "metrics":
+    case "csv":
+      download(cmd === "metrics");
+      return;
+  }
+}
+async function submitForm(f, action) {
+  let { op, id } = f.dataset;
+  const data = Object.fromEntries(new FormData(f));
+  for (const k in data) {
+    data[k] = data[k].trim();
+    need(data[k], "请填写完整信息");
+    if (f.elements.namedItem(k).type === "number" || k === "stars")
+      data[k] = Number(data[k]);
+  }
+  switch (op) {
+    case "client":
+      return save({ op, ...data }, (n) => "orders/" + n);
+    case "contract":
+      return save({ op, id, ...data }, "edit/" + id);
+    case "create":
+    case "draft":
+      await save({ op, id, form: data }, (n) => "engine/" + n);
+      imported = null;
+      return;
+    case "decision": {
+      const w = byId(db, id),
+        review = w.state === "待审核",
+        back = action === "back";
+      op = review ? (back ? "reject" : "approve") : back ? "return" : "receipt";
+      return save(
+        { op, id, ...data },
+        back
+          ? "edit/" + id
+          : !review
+            ? "finance"
+            : w.kind === "B"
+              ? "orders/" + id
+              : "review/" + id,
+      );
+    }
+    case "reader":
+      return save({ op, ...data }, "shelf");
+    case "feedback": {
+      const r = getRun(id);
+      return save({ op, id: r.id, reader, run: r.no, ...data }, "read/" + id);
+    }
+    case "close":
+      return save(
+        {
+          op,
+          id: db.tickets.find((t) => t.no === +id).id,
+          ticket: +id,
+          ...data,
+        },
+        "tickets",
+      );
+    case "permit":
+      return id === "ZX-01"
+        ? save({ op: "adapt", id, ...data }, (n) => "edit/" + n)
+        : save({ op, id, ...data }, "orders/" + id);
+    case "withdraw":
+      return save({ op, id, ...data }, "review");
+    case "invoice":
+    case "pay":
+      return save({ op, id }, "finance");
+    case "unlock":
+    case "subscribe":
+      return save({ op, id, reader }, "shelf" + (id ? "/" + id : ""));
+    case "reset":
+      return save({ op }, "home");
+  }
+}
+async function execute(job) {
+  if (pending) return;
+  pending = true;
+  try {
+    await job();
+  } catch (e) {
+    notify(e.message);
+  } finally {
+    pending = false;
+  }
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-cmd]");
+  if (b) execute(() => handle(b.dataset.cmd, b.dataset.key));
+});
+document.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  execute(() => submitForm(ev.target, ev.submitter?.value));
+});
+document.addEventListener("input", (ev) => {
+  if (ev.target.closest('[data-op="contract"]')) estimate();
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "trace") goto("trace/" + ev.target.value);
+  if (ev.target.id === "reader") {
+    reader = ev.target.value;
+    sessionStorage.setItem(storeKey + ".reader", reader);
+    render();
+  }
+});
+window.addEventListener("hashchange", () => {
+  $("modal").close();
+  render();
+});
+reader = sessionStorage.getItem(storeKey + ".reader") || reader;
+if (!document.getElementById("portal"))
+  refresh().catch((e) => {
+    $("root").textContent = "暂时无法加载业务记录。" + e.message;
+  });
+
+function tracePage(id) {
+  const zx = library ? {id:"ZX-01",kind:"B",client:"校友会",draft:library,state:library.paid?"已回款":library.bill?"待回款":library.receipt?"待登记应收":"交付中"} : null;
+  const target = (id==="ZX-01" ? zx : byId(db,id)) || zx || byId(db,"B-01");
+  const bid = target.kind === "B" ? target.id : target.source,
+    b = bid==="ZX-01" ? zx : byId(db, bid);
+  const child =
+    target.kind === "C" ? target : db.works.find((w) => w.source === target.id);
+  const ids = [bid, child?.id].filter(Boolean),
+    log = db.log.filter((t) => ids.includes(t.id));
+  const rr = db.runs.filter((r) => r.id === child?.id),
+    tt = db.tickets.filter((t) => t.id === child?.id);
+  const route = (w) =>
+    w.id==="ZX-01" ? go("查看项目","orders/ZX-01") : w.state === "已回款" ? go("查看项目", "orders/" + w.id) : next(w);
+  const selector =
+    '<select id="trace" aria-label="按业务编号追踪">' +
+    (zx ? [zx,...db.works] : db.works)
+      .map(
+        (w) =>
+          '<option value="' +
+          w.id +
+          '" ' +
+          (w.id === target.id ? "selected" : "") +
+          ">" +
+          esc(w.id + " · " + w.draft.title) +
+          "</option>",
+      )
+      .join("") +
+    "</select>";
+  return (
+    heading(
+      "全程追踪",
+      "选择一个业务编号，查看同源稿件、交接记录和实收。月订阅归属全书架，单独列入总账。",
+      selector,
+    ) +
+    section(
+      "稿件来源与去向",
+      rows([
+        ...(b
+          ? [
+              line(
+                b.id + "　" + b.draft.title,
+                b.client +
+                  " · " +
+                  b.state +
+                  (b.receipt ? " · 签收 V" + b.receipt.v : ""),
+                route(b),
+              ),
+            ]
+          : bid
+            ? [
+                line(
+                  bid + "　图书馆专单",
+                  "保留上一轮交付的读者版与授权记录",
+                  go("查看专单", "/s-delivery"),
+                ),
+              ]
+            : []),
+        ...(bid
+          ? [
+              line(
+                "↳　改编授权",
+                child?.permission ||
+                  b?.permit ||
+                  "尚未登记，机构稿不会出现在读者书架。",
+                !child ? go("查看授权条件", "orders/" + bid) : "",
+              ),
+            ]
+          : []),
+        ...(child
+          ? [
+              line(
+                child.id + "　" + child.draft.title,
+                "当前 V" +
+                  child.v +
+                  " · " +
+                  child.state +
+                  (child.live ? " · 书架 V" + child.live.v : ""),
+                actions(route(child), go("创作档案", "author/" + child.id)),
+              ),
+            ]
+          : []),
+      ]),
+    ) +
+    stats([
+      [
+        "机构实收",
+        money(
+          sum(
+            db.cash.filter((t) => t.id === bid && t.kind === "机构回款"),
+            (t) => t.value,
+          ),
+        ),
+      ],
+      [
+        "单本实收",
+        money(
+          sum(
+            db.cash.filter((t) => t.id === child?.id && t.kind === "单本"),
+            (t) => t.value,
+          ),
+        ),
+      ],
+      ["完读 / 开读", rr.filter((t) => t.route).length + " / " + rr.length],
+      ["待处理 / 反馈", tt.filter((t) => !t.reply).length + " / " + tt.length],
+    ]) +
+    (child
+      ? section(
+          "读者选择与处理结果",
+          rr.length
+            ? table(
+                "轮次|版本|读者|所选行动|读者意见|处理回复",
+                rr.map((r) => {
+                  const t = tt.find((t) => t.run === r.no);
+                  return [
+                    r.no,
+                    "V" + r.snap.v,
+                    r.reader,
+                    r.route ? r.snap[r.route] : "未完读",
+                    t?.note || "—",
+                    t?.reply || (t ? "待处理" : "—"),
+                  ];
+                }),
+              )
+            : none("暂无阅读记录"),
+          go("反馈处理", "tickets", "plain"),
+        )
+      : "") +
+    section(
+      "交接时间线",
+      log.length
+        ? table(
+            "时间|编号|经手人|动作|说明",
+            log.map((t) => [t.time, t.id, t.who, labels[t.op], t.desc]),
+          )
+        : none("当前为预置样本。办理业务后，这里会显示逐笔记录。"),
+      go("查看财务台账", "finance", "plain"),
+    )
+  );
+}
+</script><script>const zxSeed = {
+  s: {
+    id: "ZX-01",
+    title: "旧图书馆的最后一封信",
+    v: 2,
+    rev: 0,
+    tag: "V1.0",
+    score: 75.5,
+    precise: {
+      逻辑完整性: 66.66666666666667,
+      测试通过率: 50.0,
+      满意度: 90.0,
+      缺陷关闭率: 100.0,
+      用例覆盖率: 100.0,
+    },
+    metrics: {
+      逻辑完整性: 66.7,
+      测试通过率: 50.0,
+      满意度: 90.0,
+      缺陷关闭率: 100.0,
+      用例覆盖率: 100.0,
+    },
+    issues: [
+      {
+        node: "N04",
+        kind: "条件冲突",
+        msg: "进入 E01 要求有钥匙，当前无钥匙、已知收信人",
+        path: ["N01", "N03", "N04", "E01"],
+      },
+      {
+        node: "E02",
+        kind: "结局不可达",
+        msg: "从起点没有合法路径到达此处",
+        path: ["E02"],
+      },
+    ],
+    high: 0,
+    opened: 0,
+    passed: 1,
+    total: 2,
+    tested: 2,
+    reasons: ["2 项剧情异常", "1 条测试失败"],
+    nodes: 6,
+    links: 5,
+    count: 2,
+    risk: "高风险",
+    signed: null,
+  },
+  graph: {
+    N01: {
+      label: "还书箱里的信",
+      edges: [
+        ["N02", "始终"],
+        ["N03", "始终"],
+      ],
+      effect: "保持",
+      need: "始终",
+      end: false,
+    },
+    N02: {
+      label: "向值班员借钥匙",
+      edges: [["N04", "始终"]],
+      effect: "取得钥匙",
+      need: "始终",
+      end: false,
+    },
+    N03: {
+      label: "查阅借阅卡",
+      edges: [["N04", "始终"]],
+      effect: "查到收信人",
+      need: "始终",
+      end: false,
+    },
+    N04: {
+      label: "17 号柜前",
+      edges: [["E01", "始终"]],
+      effect: "保持",
+      need: "始终",
+      end: false,
+    },
+    E01: {
+      label: "如约归柜",
+      edges: [],
+      effect: "保持",
+      need: "有钥匙",
+      end: true,
+    },
+    E02: {
+      label: "转交校友会",
+      edges: [],
+      effect: "保持",
+      need: "无钥匙且知收信人",
+      end: true,
+    },
+  },
+  cases: { A: ["N01", "N02", "N04", "E01"], B: ["N01", "N03", "N04", "E02"] },
+  results: [
+    {
+      p: "ZX-01",
+      v: 2,
+      id: "A",
+      ok: 1,
+      trace: ["N01", "N02", "N04", "E01"],
+      msg: "符合预期",
+      stamp: "2026-12-17 09:00:00",
+      run: 5,
+    },
+    {
+      p: "ZX-01",
+      v: 2,
+      id: "B",
+      ok: 0,
+      trace: ["N01", "N03", "N04", "E01"],
+      msg: "预期 E02，实际可选 E01",
+      stamp: "2026-12-17 09:00:00",
+      run: 6,
+    },
+  ],
+  feedback: [
+    {
+      p: "ZX-01",
+      id: "F02",
+      source: "V0.9",
+      node: "N03",
+      body: "借阅卡上缺少代收地点线索",
+      kind: "线索缺失",
+      priority: "中",
+      state: "已关闭",
+      owner: "M02",
+      stars: 5,
+    },
+    {
+      p: "ZX-01",
+      id: "F01",
+      source: "V0.9",
+      node: "N01",
+      body: "没有解释为何只能做一件事，提示不清楚",
+      kind: "场景说明",
+      priority: "低",
+      state: "已关闭",
+      owner: "M02",
+      stars: 4,
+    },
+  ],
+  order: {},
+  scenes: {
+    N01: "闭馆前五分钟，你在还书箱里捡到一封信。信封上写着「请把这封信放回 17 号柜。明天老馆拆了，她就找不到了。」你只来得及做一件事。",
+    N02: "值班员核对柜号，交给你一把系着红绳的铜钥匙。",
+    N03: "借阅卡背面写着「17 号柜，林夏，校友会代收」。你抄下名字，值班员已经锁好抽屉。",
+    N04: "大厅的灯一盏盏熄灭。你捏着信封，停在 17 号柜前。",
+    E01: "你把钥匙插进锁孔。柜门打开，里面整齐地叠着二十九封信。你把最后一封放在最上面。",
+    E02: "你把信转交给校友会。几天后，林夏回信说，第三十封信已经收到了。",
+  },
+  events: [],
+};
+("use strict");
+window.storyHub = (() => {
+  const key = "zexu.zx01.v6",
+    labelMap = {
+      "s-home": "阅读首页",
+      "s-story": "故事详情",
+      "s-reader": "互动阅读",
+      "s-ending": "结局与选择史",
+      "s-author": "创作工作台",
+      "s-nodes": "剧情节点编辑",
+      "s-engine": "引擎中枢",
+      "s-delivery": "校友会委托",
+      "s-feedback": "测试反馈看板",
+      "s-accept": "路线复测与签收",
+      "s-admin": "内容审核与发布",
+      "s-cockpit": "经营驾驶舱",
+    };
+  let data,
+    trial,
+    historyList = [],
+    view = "s-home",
+    saved = "",
+    busy = false;
+  const E = esc,
+    T = (s, c = "b") => '<span class="tag ' + c + '">' + E(s) + "</span>",
+    P = (s, cls = "sm") => '<p class="' + cls + '">' + E(s) + "</p>",
+    H = (s) => "<h3>" + E(s) + "</h3>",
+    card = (s, c = "") => '<div class="g ' + c + '">' + s + "</div>",
+    row = (a, b) => '<div class="row">' + a + b + "</div>",
+    stat = (n, s) => '<div class="stat"><b>' + E(n) + "</b>" + P(s) + "</div>",
+    grid = (...t) => '<div class="grid2">' + t.join("") + "</div>";
+  const B = (t, a, c = "") =>
+      '<button class="btn ' +
+      c +
+      '" data-job="' +
+      E(a) +
+      '">' +
+      E(t) +
+      "</button>",
+    alt = (t, a) => B(t, a, "ghost mini"),
+    linkTo = (label, href) =>
+      '<a class="btn ghost mini" href="' + href + '">' + label + " ↗</a>";
+  const stateKey = () =>
+    key + "." + role + (local ? ".local" : ".py." + location.port);
+  const getF = () => data.feedback.find((f) => f.state !== "已关闭");
+  const evidence = () => data.feedback.find((f) => f.id === "F03");
+  const renderScene = (n) =>
+    data.graph[n]?.scene || data.scenes[n] || data.graph[n]?.label;
+  const routePath = (r) => r.trace.join(" → ");
+  const allow = (q, k, c) =>
+    ({
+      始终: true,
+      有钥匙: k,
+      无钥匙: !k,
+      知道收信人: c,
+      无钥匙且知收信人: !k && c,
+    })[q];
+  // Standalone player follows the same graph and predicates as the Python sample.
+  function play(graph, steps) {
+    let key = false,
+      clue = false,
+      node = "N01",
+      trace = [node],
+      error = "";
+    const options = () =>
+      graph[node].edges.filter(([, q]) => allow(q, key, clue)).map((a) => a[0]);
+    for (const target of steps) {
+      const available = options();
+      if (!available.includes(target)) {
+        error = "实际可选 " + available.join("、");
+        if (available.length) trace.push(available[0]);
+        break;
+      }
+      trace.push(target);
+      const t = graph[target];
+      if (!allow(t.need, key, clue)) {
+        error = "进入 " + target + " 需要" + t.need + "，当前无钥匙。";
+        break;
+      }
+      if (t.effect === "取得钥匙") key = true;
+      if (t.effect === "查到收信人") clue = true;
+      node = target;
+    }
+    return { node, trace, key, clue, options: error ? [] : options(), error };
+  }
+  function simulate(e) {
+    const d = copy(data),
+      { s, order: o } = d,
+      f = d.feedback.find((t) => t.id === e.id);
+    let log = "";
+    switch (e.op) {
+      case "reset":
+        return copy(zxSeed);
+      case "invoiceZX":
+        need(o.receipt && !o.bill,"请先验收，且同一项目仅登记一次应收");
+        o.bill={value:o.total,stamp:today()};
+        log="登记应收 "+money(o.total);
+        break;
+      case "payZX":
+        need(o.bill && !o.paid,"请核对待收款项");
+        o.paid=today();
+        log="确认模拟回款 "+money(o.bill.value);
+        break;
+      case "brief":
+        need(!o.approved,"已受理该项目");
+        o.approved = true;
+        o.total = 4000;
+        o.scope = d.cases;
+        log = "载入校友会委托与验收清单";
+        break;
+      case "handoff":
+        o.draft = s.tag;
+        log = "交稿试读";
+        break;
+      case "fault": {
+        const p = play(d.graph, e.choices);
+        need(p.error && !getF(), "请检查原始路径和反馈状态");
+        d.feedback.unshift({
+          id: "F03",
+          source: s.tag,
+          state: "待处理",
+          node: "N04",
+          priority: "高",
+          body: e.text || routePath(p) + "。无钥匙却能开柜。",
+        });
+        log = "F03 · " + d.feedback[0].body;
+        break;
+      }
+      case "move":
+        f.state = e.state;
+        f.owner = "M02";
+        log = f.id + " · " + e.state;
+        break;
+      case "version":
+        d.graph.N04 = e.body;
+        d.feedback[0].state = "待复测";
+        s.tag = "V1.1";
+        d.results = [];
+        s.issues = [];
+        log = "修改 N04，F03 提交复测";
+        break;
+      case "run": {
+        const k = e.which,
+          p = play(d.graph, d.cases[k].slice(1)),
+          ok = !p.error && d.graph[p.node].end;
+        d.results = d.results.filter((r) => r.id !== k);
+        d.results.push({ id: k, trace: p.trace, ok });
+        log = "路线 " + k + (ok ? " 通过" : " 未通过");
+        break;
+      }
+      case "sign":
+        need(!s.reasons.length, "暂不能签收 · " + s.reasons.join("、"));
+        s.signed = { note: e.note };
+        log = "负责人审核签收";
+        break;
+      case "check_delivery": {
+        let p = play(d.graph, d.cases[e.route].slice(1));
+        need(s.signed && !p.error, "未达到指定结局");
+        (o.checks ??= {})[e.route] = p;
+        log = "客户核对 " + e.route;
+        break;
+      }
+      case "accept":
+        need(o.checks?.A && o.checks.B, "请核对两条路线");
+        o.receipt = { version: s.tag, note: e.note };
+        log = "客户验收";
+        break;
+      default:
+        throw Error("请重新选择操作");
+    }
+    s.rev++;
+    s.tested = d.results.length;
+    s.passed = d.results.filter((r) => r.ok).length;
+    s.high = d.feedback.filter(
+      (f) => f.state !== "已关闭" && f.priority === "高",
+    ).length;
+    s.reasons = [
+      s.issues.length ? "剧情异常" : "",
+      s.tested < 2 ? "用例未测完" : "",
+      s.passed < s.tested ? "测试失败" : "",
+      s.high ? "高优先级反馈未关闭" : "",
+    ].filter(Boolean);
+    s.score = +(
+      30 * (1 - s.issues.length / 6) +
+      (25 * s.passed) / (s.tested || 1) +
+      18 +
+      15 * (1 - s.high / d.feedback.length) +
+      5 * s.tested
+    ).toFixed(1);
+    const actor={brief:"项目经理",handoff:"编辑 M02",fault:"试读员",move:e.state==="已关闭"?"测试 M03":"负责人 M01",version:"编辑 M02",run:"测试 M03",sign:"负责人 M01",check_delivery:"校友会",accept:"校友会",invoiceZX:"财务",payZX:"财务"}[e.op];
+    d.events.unshift({ tag:s.tag, body:log, actor, stamp:today() });
+    return d;
+  }
+  async function request(e) {
+    const res = await fetch(e ? "/action" : "/data?p=ZX-01", {
+      method: e ? "POST" : "GET",
+      headers: headers(),
+      body: e
+        ? JSON.stringify({ ...e, p: "ZX-01", rev: data.s.rev })
+        : undefined,
+    });
+    if (res.status === 401) {
+      location.replace("/studio");
+      throw Error("请重新登录");
+    }
+    const d = await res.json();
+    need(res.ok, d.error || "请刷新后重试");
+    return d;
+  }
+  async function sync() {
+    if (local) {
+      saved = localStorage.getItem(key) || "";
+      data = saved ? JSON.parse(saved) : copy(zxSeed);
+    } else { data = await request();role=data.account.id; }
+    const memo = JSON.parse(localStorage.getItem(stateKey()) || "{}");
+    trial = memo.trial || null;
+    historyList = memo.list || [];
+    await refresh();
+  }
+  function remember() {
+    localStorage.setItem(
+      stateKey(),
+      JSON.stringify({ trial, list: historyList }),
+    );
+  }
+  function show(to) {
+    if (window.innerWidth < 785) window.scrollTo(0, 0);
+    if (to.startsWith("s-")) to = "/" + to;
+    goto(to);
+  }
+  async function update(e, to) {
+    if (local) {
+      need(
+        (localStorage.getItem(key) || "") === saved,
+        "另一个窗口已更新，请刷新",
+      );
+      const next = simulate(e);
+      localStorage.setItem(key, JSON.stringify(next));
+    } else await request(e);
+    if (e.op === "reset") {
+      trial = null;
+      historyList = [];
+      remember();
+    }
+    await sync();
+    show(to);
+  }
+  async function read(steps) {
+    const ver = data.s.tag,
+      p = local
+        ? play(data.graph, steps)
+        : await request({ op: "play", choices: steps });
+    const ended = !!p.error || data.graph[p.node].end;
+    trial = {
+      ...p,
+      ended,
+      ver,
+      scene: renderScene(p.node),
+      label: data.graph[p.node].label,
+      steps,
+    };
+    if (ended) historyList = [trial, ...historyList].slice(0, 30);
+    remember();
+    show(ended ? "s-ending" : "s-reader");
+  }
+  function status() {
+    const { s, order: o } = data,
+      f = getF();
+    if(o.paid) return [7,"款项已收","orders/ZX-01","查看授权与改编"];
+    if(o.bill) return [6,"待回款","s-cockpit","核对回款"];
+    if(o.receipt) return [6,"待登记应收","s-cockpit","查看结算"];
+    if (s.signed) return [5, "待客户验收", "s-delivery", "核对交付稿"];
+    if (f?.state === "待处理") return [2, "待分派", "s-feedback", "查看反馈"];
+    if (f?.state === "处理中") return [3, "编辑修订", "s-nodes", "编辑节点"];
+    if (f?.state === "待复测" || s.tested < 2)
+      return [4, "路线复测", "s-accept", "检查路线"];
+    if (!s.reasons.length) return [5, "待审核签收", "s-admin", "审核签收"];
+    if (o.approved && !o.draft)
+      return [0, "待编辑交稿", "s-author", "查看试读稿"];
+    if (o.draft && trial?.error && trial.ver === s.tag)
+      return [2, "待登记", "s-ending", "查看异常"];
+    if (o.draft) return resume() ? [1,"试读中","s-reader","继续试读"] : [1,"待试读","read","开始试读"];
+    return [0, "项目准备", "s-delivery", "查看委托"];
+  }
+  const resume = () => trial && !trial.ended && trial.ver === data.s.tag;
+  function homeScreen() {
+    const { s } = data;
+    return (
+      row(H("你好，" + reader), T("读者端")) +
+      (!data.order.approved ? '<div class="startline">'+P("校友会委托择叙制作一篇双结局互动故事。接单后，你将轮流扮演编辑、试读员和客户，交付作品并结算。")+B("从接单开始 →","s-delivery")+'</div>' : "") +
+      card(
+        T("校友会读书节 · 内部试读") +
+          '<h2 class="h1s mt10">旧图书馆的最后一封信</h2>' +
+          P(
+            "闭馆前五分钟，一封信要送到 17 号柜。你只来得及借钥匙，或查明收信人。",
+          ) +
+          B("试读 " + s.tag, "read") +
+          alt("故事详情", "s-story") +
+          (resume() ? alt("接着读", "s-reader") : ""),
+        "feature",
+      ) +
+      row(H("平台书架"), alt("全部作品", "shelf")) +
+      db.works
+        .filter((w) => w.live)
+        .map((w) =>
+          card(
+            row(
+              H(w.live.title),
+              T(w.live.price ? money(w.live.price) : "免费", "m"),
+            ) +
+              P(w.live.intro) +
+              alt("打开 " + w.id, "shelf/" + w.id),
+          ),
+        )
+        .join("") +
+      (local
+        ? ""
+        : card(
+            H("四章长篇") +
+              P("《十点钟，枪毙我哥哥》 · 独立读者存档") +
+              linkTo("进入长篇", "/reader"),
+          )) +
+      alt("试读选择史", "s-ending") +
+      alt("经营驾驶舱", "s-cockpit")
+    );
+  }
+  function reading() {
+    if (!resume())
+      return card(
+        H("从还书箱出发") +
+          P("请从当前版本开始一轮试读。") +
+          B("试读 " + data.s.tag, "read") +
+          alt("历史记录", "s-ending"),
+      );
+    const r = trial;
+    return (
+      row(H("互动阅读"), T(r.ver)) +
+      grid(
+        stat(r.key ? "铜钥匙" : "无", "持有道具"),
+        stat(r.clue ? "林夏" : "未知", "收信人"),
+      ) +
+      card(
+        row(H(r.label), T(r.node)) +
+          P(r.scene, "text") +
+          P(r.trace.join(" → "), "xs"),
+        "feature",
+      ) +
+      r.options
+        .map((n) =>
+          B(
+            {
+              N02: "A · 向值班员借钥匙",
+              N03: "B · 查阅借阅卡",
+              N04: "前往 17 号柜前",
+              E01: "打开 17 号柜",
+              E02: "转交校友会",
+            }[n] || n,
+            "pick:" + n,
+            "wide",
+          ),
+        )
+        .join("") +
+      alt("重新试读", "read")
+    );
+  }
+  function endings() {
+    const r = trial?.ended ? trial : historyList[0];
+    if (!r) return card(H("还没有试读记录") + B("开始试读", "read"));
+    const f = evidence();
+    const path = r.trace
+      .map(
+        (n) =>
+          '<div class="node">' + H(n + "　" + data.graph[n]?.label) + "</div>",
+      )
+      .join("");
+    return (
+      row(H("结局与选择史"), T(r.ver)) +
+      card(
+        T(r.error ? "状态校验异常" : "状态校验通过", r.error ? "r" : "m") +
+          H(r.error ? "无钥匙却能开柜" : r.label) +
+          P(r.error || r.scene) +
+          P(
+            "钥匙　" +
+              (r.key ? "已取得" : "无") +
+              "　 /　收信人　" +
+              (r.clue ? "林夏" : "未知"),
+          ) +
+          (r.error
+            ? f
+              ? B("查看 F03", "s-feedback")
+              : r.ver === data.s.tag
+                ? data.order.draft
+                  ? B("带入路径并登记反馈", "report")
+                  : B("先确认委托与交稿", "s-delivery")
+                : ""
+            : alt("查看本版验收", "s-accept")),
+        r.error ? "alert" : "success",
+      ) +
+      card(H("选择史 · " + r.ver) + '<div class="tl mt10">' + path + "</div>") +
+      B("重读 " + data.s.tag, "read") +
+      alt("回到书架", "s-home") +
+      (historyList.length
+        ? card(
+            H("本机最近试读") +
+              historyList
+                .slice(0, 8)
+                .map((y, i) =>
+                  alt(
+                    y.ver +
+                      " · " +
+                      (y.clue ? "查卡" : "借钥匙") +
+                      " · " +
+                      (y.error ? "异常" : y.node),
+                    "history:" + i,
+                  ),
+                )
+                .join(""),
+          )
+        : "")
+    );
+  }
+  function delivery() {
+    const { s, order: o, cases } = data;
+    let task;
+    if (o.receipt)
+      task = card(
+        T("已验收", "m") +
+          H(o.receipt.version + " · 校友会回执") +
+          P(o.receipt.note) +
+          B("查看经营驾驶舱", "s-cockpit"),
+        "success",
+      );
+    else if (s.signed && !o.draft) {
+      task = card(
+        H("本版已有独立签收记录") +
+          P("本次没有客户委托。请先导出记录，再重置案例。") +
+          alt("导出记录", "csv") +
+          alt("重置图书馆案例", "resetZX"),
+      );
+    } else if (s.signed && o.draft) {
+      const checks = o.checks || {};
+      task = card(
+        H("客户验收 · " + s.tag) +
+          P(s.signed.note) +
+          Object.keys(cases)
+            .map((k) =>
+              checks[k]
+                ? P(k + " 通过　" + routePath(checks[k]))
+                : B(
+                    "核对 " +
+                      k +
+                      " · " +
+                      (k === "A" ? "如约归柜" : "转交校友会"),
+                    "check:" + k,
+                    "wide",
+                  ),
+            )
+            .join("") +
+          (checks.A && checks.B
+            ? '<label>模拟客户意见<textarea id="receiptNote" maxlength="160">两个结局符合读书节约定，同意验收。</textarea></label>' +
+              B("确认客户回执", "accept")
+            : ""),
+        "feature",
+      );
+    } else if (!o.approved)
+      task = card(
+        H("项目准备") +
+          P("演练从已商定的两项结局开始。合同额为 4,000 元，验收后登记应收。") +
+          (!o.total && !s.signed
+            ? B("载入委托样本", "brief")
+            : local
+              ? alt("重置案例", "resetZX")
+              : linkTo("查看原有项目", "/studio")),
+      );
+    else if (!o.draft) task = card(H("交给编辑") + B("查看试读稿", "s-author"));
+    else {
+      const st = status();
+      task = card(H("接下来 · " + st[1]) + B(st[3], st[2]));
+    }
+    return (
+      row(H("机构交付"), T("ZX-01")) +
+      card(
+        H("校友会读书节") +
+          P("《旧图书馆的最后一封信》 · " + s.tag) +
+          P("A　持钥匙才能把信放回柜中。") +
+          P("B　查到林夏但没有钥匙，应当转交校友会。"),
+      ) +
+      task +
+      alt("反馈看板", "s-feedback") +
+      alt("复测记录", "s-accept") +
+      (!local ? linkTo("质量台与结算", "/studio") : "")
+    );
+  }
+  function author() {
+    const o = data.order;
+    return (
+      row(H("创作工作台"), T("内容编辑")) +
+      card(
+        T("ZX-01 · " + data.s.tag) +
+          H("旧图书馆的最后一封信") +
+          P("校园悬疑 · 第二人称。不要提前透露收信人，不让读者凭空获得钥匙。") +
+          P("六个节点，两条路线，柜前交汇。") +
+          (o.approved && !o.draft
+            ? B("提交试读稿", "handoff")
+            : !o.approved
+              ? B("查看校友会委托", "s-delivery")
+              : B("试读当前版", "read")) +
+          alt("编辑剧情节点", "s-nodes") +
+          alt("风格与代价", "s-engine"),
+        "feature",
+      ) +
+      card(
+        H("作者独立投稿") +
+          P("设置开场、风格、两项行动和结局。可导入原作者端导出的 JSON。") +
+          B("创作中心", "author") +
+          alt("新建作品", "edit/new") +
+          alt("读者反馈", "tickets"),
+      ) +
+      listWorks("C")
+        .map((w) =>
+          card(
+            row(H(w.draft.title), T(w.state)) +
+              P(w.id + " · V" + w.v + " · " + w.draft.author) +
+              alt("查看稿件", "author/" + w.id),
+          ),
+        )
+        .join("")
+    );
+  }
+  function nodes() {
+    const { graph: g, s } = data,
+      f = getF();
+    const draft =
+      f?.state === "处理中" && f.node === "N04" && f.owner === "M02";
+    return (
+      row(H("剧情节点 · " + s.tag), T("ZX-01")) +
+      card(
+        row(H("N04 · 17 号柜前"), T(f ? f.id + " · " + f.state : "分流规则")) +
+          P("当前　" + g.N04.edges.map(([n, c]) => c + " → " + n).join("，")) +
+          (draft
+            ? P("修正后　有钥匙 → E01；无钥匙且知收信人 → E02。") +
+              '<label>场景正文<textarea id="scene" maxlength="300" rows="3">' +
+              E(renderScene("N04")) +
+              "</textarea></label>" +
+              '<label>复测时采用的跳转规则<select id="rule"><option value="fixed">按钥匙与收信人分流</option><option value="old">保留原有跳转</option></select></label>' +
+              B("保存修订并提交复测", "fix")
+            : P(renderScene("N04")) +
+              alt("查看反馈", "s-feedback") +
+              alt("试读本版", "read")),
+        "feature",
+      ) +
+      Object.entries(g)
+        .filter(([id]) => id !== "N04")
+        .map(([id, n]) =>
+          card(
+            row(H(id + " · " + n.label), T(n.end ? "结局" : "场景", "gr")) +
+              P("进入条件　" + n.need + "　状态　" + n.effect) +
+              P(renderScene(id)),
+          ),
+        )
+        .join("")
+    );
+  }
+  function feedback() {
+    return (
+      row(H("测试反馈"), T("ZX-01")) +
+      (!getF()
+        ? card(
+            P("未关闭的高优先级反馈为零。") +
+              B(
+                data.s.issues.length ? "进入试读" : "查看验收依据",
+                data.s.issues.length ? "read" : "s-accept",
+              ),
+          )
+        : "") +
+      data.feedback
+        .map((f) =>
+          card(
+            row(
+              H(f.id + " · " + f.node),
+              T(f.state, f.state === "已关闭" ? "m" : "r"),
+            ) +
+              P(
+                f.source +
+                  " · " +
+                  f.priority +
+                  "优先级" +
+                  (f.owner ? " · " + f.owner : ""),
+              ) +
+              P(f.body) +
+              (f.state === "待处理"
+                ? B("分派给 M02", "assign")
+                : f.state === "处理中"
+                  ? B("修订 " + f.node, "s-nodes")
+                  : f.state === "待复测"
+                    ? B("去路线复测", "s-accept")
+                    : ""),
+          ),
+        )
+        .join("") +
+      alt("导出协作记录", "csv") +
+      (local ? "" : linkTo("飞书连接", "/studio#feishu"))
+    );
+  }
+  function acceptance() {
+    const { s, results } = data,
+      f = getF(),
+      tested = s.tested === 2 && s.passed === 2 && !s.issues.length;
+    return (
+      row(H("路线复测与签收"), T(s.tag)) +
+      card(
+        H("质量评分　" + s.score + " 分") +
+          P(s.signed ? "已签收" : s.reasons.join(" · ") || "可以提交内容审核") +
+          P(
+            "当前版本已测 " +
+              s.tested +
+              "/2　通过 " +
+              s.passed +
+              "/2　高优待处理 " +
+              s.high,
+          ),
+        "feature",
+      ) +
+      ["A", "B"]
+        .map((k) => {
+          const t = results.find((r) => r.id === k);
+          return card(
+            row(
+              H(k + " · " + (k === "A" ? "借钥匙" : "查借阅卡")),
+              T(!t ? "未测试" : t.ok ? "通过" : "失败", t?.ok ? "m" : "r"),
+            ) +
+              P("预期　" + data.cases[k].join(" → ")) +
+              (t ? P("实际　" + routePath(t)) : B("复测 " + k, "run:" + k)),
+          );
+        })
+        .join("") +
+      (s.signed
+        ? B("查看交付", "s-delivery")
+        : f?.state === "待复测" && tested
+          ? B("复核并关闭 " + f.id, "close") + alt("尝试提前签收", "early")
+          : !s.reasons.length
+            ? B("送交内容审核", "s-admin")
+            : alt("查看反馈", "s-feedback") + alt("试读当前版", "read")) +
+      card(
+        H("验收规则") +
+          P(
+            "本版全部用例通过、无剧情异常且高优问题全部关闭，负责人才可签收。评分仅作参考。",
+          ),
+      )
+    );
+  }
+  function admin() {
+    const { s } = data;
+    return (
+      row(H("内容监管"), T("负责人 M01")) +
+      card(
+        row(
+          H("ZX-01 · " + s.tag),
+          T(s.signed ? "已签收" : s.reasons.length ? "暂缓" : "待签收"),
+        ) +
+          P("核对两项结局与委托的关系，检查正文及交接记录。") +
+          (s.signed
+            ? P(s.signed.note) + B("进入客户验收", "s-delivery")
+            : s.reasons.length
+              ? P(s.reasons.join(" · ")) + alt("查看复测条件", "s-accept")
+              : P("A　" + renderScene("E01")) +
+                P("B　" + renderScene("E02")) +
+                '<label>负责人审核意见<textarea id="signNote" rows="2" maxlength="160">已核对两条路线和反馈处理结果，同意交付。</textarea></label>' +
+                B("审核并签收", "sign")),
+        "feature",
+      ) +
+      card(
+        H("作者投稿 · " + count("待审核") + " 份待审") +
+          P("审阅正文后决定通过或退回。通过后还须单独执行上架。") +
+          B("投稿审核与上架", "review") +
+          alt("反馈处理", "tickets"),
+      ) +
+      card(
+        H("演练岗位") +
+          P("M01 负责人 · M02 内容编辑 · M03 测试员") +
+          P(
+            "平台读者档案 " +
+              db.readers.length +
+              " 个。" +
+              (local
+                ? "离线版以全部岗位演练。"
+                : "协作版按当前账号核对操作权限。"),
+          ),
+      )
+    );
+  }
+  function cockpit() {
+    const m = ledger(),
+      st = status(),
+      z = data.s;
+    return (
+      row(H("经营驾驶舱"), T("演练记录")) +
+      card(
+        H("机构交付 · ZX-01") +
+          grid(
+            stat(z.score + " 分", z.tag + " 质量评分"),
+            stat(z.passed + "/2", "通过路线"),
+          ) +
+          P(st[1] + "　·　未关闭高优反馈 " + z.high + " 条") +
+          P(
+            data.order.receipt
+              ? "客户确认 " + data.order.receipt.version
+              : "暂无客户回执",
+          ) +
+          (data.order.receipt ?
+            (data.order.paid ? P("校友会已付 "+money(data.order.total)+" · "+data.order.paid)
+             : data.order.bill ? B("确认模拟回款 "+money(data.order.total),"payZX")
+             : B("登记应收 "+money(data.order.total),"invoiceZX")) +
+            (data.order.bill ? alt("授权与改编","orders/ZX-01") : "") : "") +
+          alt("导出协作记录", "csv") +
+          alt("交付明细", "s-delivery"),
+        "feature",
+      ) +
+      card(
+        H("收款汇总 · 模拟金额") +
+          grid(stat(money(m.due),"机构应收余额"),stat(money(m.b),"机构实收"),stat(money(m.c),"平台实收"),stat(money(m.b+m.c),"合计实收"))+
+          alt("核对流水","finance")+alt("全程追踪","trace/ZX-01"),
+      ) +
+      card(
+        H("个人发行 · 平台书架") +
+          grid(
+            stat(m.live, "在架作品"),
+            stat(m.completed + " / " + db.runs.length, "完读 / 开读"),
+            stat(m.open, "待回复反馈"),
+            stat(money(m.c), "模拟消费"),
+          ) +
+          P("内部试读不计入平台完读率。") +
+          alt("作品与分支分析", "stats") +
+          alt("反馈修订", "tickets"),
+      ) +
+      card(
+        H("项目交接记录") +
+          data.events
+            .slice(0, 10)
+            .map((a) => P((a.actor||"项目组") + "　" + a.tag + " · " + a.body))
+            .join(""),
+      ) +
+      alt("收款台账", "finance") +
+      alt("订单与平台稿件", "trace") +
+      alt("重置图书馆案例", "resetZX")
+    );
+  }
+  function engine() {
+    const { s } = data;
+    return (
+      row(H("引擎中枢"), T(s.tag)) + branchMap() +
+      card(
+        H("状态引擎") +
+          P("当前六个节点。引擎按钥匙与收信人两项状态检查出口。") +
+          P(
+            s.issues.map((x) => x.node + " · " + x.kind).join("　") ||
+              "当前未检出剧情异常",
+          ) +
+          B("查看节点", "s-nodes"),
+        "feature",
+      ) +
+      card(
+        H("风格 DNA · 创作约束") +
+          P(
+            "校园悬疑，使用第二人称。柜前保持短句，不能提前透露最后一封信的去向。",
+          ) +
+          P("课堂版由编辑核对文字，平台短篇另提供三种开场模板。") +
+          alt("管理平台短篇", "author"),
+      ) +
+      card(
+        H("代价系统") +
+          P(
+            "同一轮只能借钥匙或查借阅卡。选择其中一项即放弃另一项，柜前按已取得的信息分流。",
+          ) +
+          alt("查看试读选择史", "s-ending") +
+          alt("平台行动点检查", "engine"),
+      ) +
+      (!local
+        ? linkTo("多节点图谱", "/studio#graph") +
+          linkTo("长篇试读验收", "/studio#readings")
+        : "")
+    );
+  }
+  let track=sessionStorage.getItem("zexu.track")||"zx";
+  function branchMap(){
+    const fixed=data.graph.N04.edges.some(([n])=>n==="E02");
+    const path=trial?.ver===data.s.tag?trial.trace:[];
+    return '<div class="fork"><div class="forkHead"><strong>17 号柜前的两条路线</strong>'+T(data.s.tag,"gr")+'</div>'+
+    '<div class="forkBody"><div>捡到信</div><svg viewBox="0 0 30 68" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 Q14 34 14 25 V22 Q14 15 22 15 H30 M0 34 Q14 34 14 43 V46 Q14 53 22 53 H30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'+
+    '<div class="branches"><div class="'+(path.includes("N02")?"selected":"")+'"><b>A　借钥匙</b><span>→</span><strong>开柜还信</strong></div>'+
+    '<div class="'+(fixed?"fixed":"broken")+(path.includes("N03")?" selected":"")+'"><b>B　查借阅卡</b><span>→</span><strong>'+(fixed?"转交校友会":"无钥匙开柜 ×")+'</strong></div></div></div>'+
+    P(fixed?"已按钥匙和收信人分流。请核对两条路线的实际结局。":"初稿的 B 路线有误。查卡只能知道收信人，不能打开柜门。","xs")+'</div>';
+  }
+  function zxPlan(){
+    const [i,st,to,title]=status(), o=data.order, f=getF(), v=data.s, child=db.works.find(w=>w.source==="ZX-01");
+    const stages=[
+      ["委托交稿",o.approved?"编辑 M02":"项目经理",o.approved?"校友会要求两个结局。请核对委托后交出 V1.0 试读稿。":"校友会出资 4,000 元定制互动故事。先核对两个结局的验收条件，再交给编辑。","s-delivery"],
+      ["读者试读","试读员","选 B 查阅借阅卡，走到 17 号柜前尝试开柜，记录结果。","s-home"],
+      ["反馈分派",f?"负责人 M01":"试读员",f?"核对 F03 的原始路径，指派 M02 修改柜前规则。":"把出错路径写入反馈单，保留出错的版本与节点。","s-feedback"],
+      ["修订分支","编辑 M02","修改 N04 的出口条件，无钥匙且知道收信人时改为转交校友会。","s-nodes"],
+      ["双路复测","测试员 M03",v.tested<2?"分别运行 A 和 B，核对预期与实际路径。":"两路均已通过。复核并关闭 F03 后才能签收。","s-accept"],
+      ["审核验收",v.signed?"校友会":"负责人 M01",v.signed?"分别核对 A、B 结局，再填写并确认客户回执。":"检查修订版本和复测结果，签收后交给校友会。",v.signed?"s-delivery":"s-admin"],
+      ["财务结算","财务",o.bill?"核实模拟回款，确认后应收余额减少、实收增加。":"客户已确认交付稿。根据回执登记 4,000 元应收。","s-cockpit"],
+      ["授权改编","版权编辑",child?"读者版已单独建档。可以继续测试、上架或追踪读者反馈。":"委托已结清。若要发行读者版，需另行记录授权范围和期限。","orders/ZX-01"]
+    ];
+    return {stages,i,st:child&&o.paid?"已建立读者版":st,to:child&&o.paid?"trace/"+child.id:to,title:child&&o.paid?"追踪读者版":title,
+      name:v.title,code:"ZX-01",ver:v.tag,done:!!(child&&o.paid),footer:branchMap()};
+  }
+  function releasePlan(w){
+    const k=w.id,runs=db.runs.filter(r=>r.id===k), tickets=db.tickets.filter(t=>t.id===k),
+      r=runs.filter(x=>x.reader===reader&&x.snap.v===w.live?.v).at(-1), t=tickets.find(x=>x.run===r?.no),
+      open=tickets.filter(t=>!t.reply), m=w.state, sold=w.live&&owned(db,reader,w,today());
+    const stages=[
+      ["作者投稿","作者","编辑《"+w.draft.title+"》的开场、两个选项和结局，保存后进入测试。","author/"+k],
+      ["路线测试","编辑","检查两条路线的行动点和结局。修改稿件后需重新测试。","engine/"+k],
+      ["内容审核","审核员","核对稿件来源和两个结局，填写审核意见。","review/"+k],
+      ["书架上架","运营","审核通过后上架，读者才能在书架看到新版本。","review/"+k],
+      ["读者解锁","读者 "+reader,"在书架选择模拟买断或订阅，免费作品可直接阅读。","shelf/"+k],
+      ["互动阅读","读者 "+reader,"选择一项行动，读完结局。系统按本次阅读版本记录路径。",r?"read/"+r.no:"shelf/"+k],
+      ["提交反馈","读者 "+reader,"给结局评分，填写意见。系统自动带入版本和所选路线。",r?.route?"read/"+r.no:"shelf/"+k],
+      ["回复修订","编辑","核对读者原始路径，回复意见或建立修订版。","tickets"]
+    ];
+    const done=m==="已上架"&&t?.reply&&!open.length;
+    let i=m==="已上架"?(open.length||t?7:r?.route?6:sold?5:4):({"待审核":2,"待上架":3,"已测试":1,"已下架":3})[m]??0;
+    if(done) stages[i][2]="已回复本轮反馈。按作品编号查看读者路径、版本和单本实收。";
+    const income=sum(db.cash.filter(c=>c.id===k&&c.kind==="单本"),c=>c.value);
+    return {stages,i,st:done?"已回复":m==="已上架"?stages[i][0]:m,to:done?"trace/"+k:stages[i][3],title:done?"查看记录":"进入"+stages[i][0],
+      name:w.draft.title,code:k,ver:"V"+w.v,done,footer:'<div class="fork">'+row(H("本作品的发行记录"),T(k))+grid(stat(runs.filter(x=>x.route).length+" / "+runs.length,"完读 / 开读"),stat(money(income),"模拟单本实收"))+
+      P("待回复 "+open.length+" 条 · "+(w.source?"本稿来自 "+w.source+" 的授权版本。":"平台独立投稿。"),"xs")+alt("查看作品时间线","trace/"+k)+'</div>'};
+  }
+  function mobileHint(){
+    const p=zxPlan();
+    return '<div>'+P(p.stages[p.i][1]+" · "+p.st,"xs")+alt(p.title,p.to)+'</div>';
+  }
+  function side(){
+    const child=db.works.find(w=>w.source==="ZX-01");
+    const tracks=[["zx","机构定制"],["C-02","平台投稿"],...(child?[[child.id,"授权发行"]]:[])];
+    if(!tracks.some(([k])=>k===track))track="zx";
+    const p=track==="zx"?zxPlan():releasePlan(byId(db,track)), s=p.stages[p.i];
+    const tabbar='<div class="switcher">'+tracks.map(([k,t])=>'<button data-job="track:'+k+'" aria-pressed="'+(track===k)+'">'+t+'</button>').join("")+'</div>';
+    const flow='<div class="flowMap" aria-label="办理进度">'+p.stages.map(([label,actor,help,url],n)=>
+      '<button class="phase '+(n<p.i||p.done?"finished":n===p.i?"here":"")+'" data-job="'+E(n===p.i?p.to:url)+'" '+(n===p.i?'aria-current="step"':'')+'><span>'+(n<p.i||p.done?"✓":"0"+(n+1))+'</span>'+E(label)+'</button>').join("")+'</div>';
+    return tabbar+'<div class="projectTitle"><div>'+P(p.code+"　/　"+p.ver,"xs")+'<h2>'+E(p.name)+'</h2></div>'+T(p.st,"m")+'</div>'+
+      '<div class="dispatch"><div><b>'+E(s[1])+'</b>'+P(s[2])+'</div>'+B(p.title,p.to)+'</div>'+
+      '<div class="flowTitle"><strong>办理流程</strong><span>'+ (p.done?8:p.i)+' / 8 步已完成</span></div>'+flow+p.footer+
+      '<div class="footTools">'+alt("业务追踪","trace/"+p.code)+alt("收款台账","finance")+alt("创作中心","author")+(track==="zx"?alt("导出记录","csv"):alt("读者书架","shelf"))+'</div>'+
+      (location.protocol==="file:"?"":'<div class="webPages">原站入口　<a target="_blank" rel="noopener" href="./index.html">长篇阅读 ↗</a><a target="_blank" rel="noopener" href="./studio.html#submit">作者投稿 ↗</a><a target="_blank" rel="noopener" href="./admin.html">监管台 ↗</a>'+P("创作中心可选取同一浏览器的投稿草稿。演练上架仅对本浏览器可见。","xs")+'</div>');
+  }
+  function draw() {
+    if (!data) return;
+    view = location.hash.slice(2) || "s-home";
+    if (!Object.hasOwn(labelMap, view)) view = "s-home";
+    const { s } = data;
+    $("who").textContent =
+      (local
+        ? "本浏览器保存"
+        : role === "demo"
+          ? "单人 · 本机数据库"
+          : role + " · 协作库") + "　/　模拟数据";
+    $("tools2").innerHTML =
+      alt("业务进度", "progress") +
+      alt("刷新", "sync") +
+      alt("业务总览", "home") + alt("经营驾驶舱","s-cockpit") +
+      (local ? "" : linkTo("质量台", "/studio") + alt("退出", "exit"));
+    $("more").innerHTML =
+      '<div class="hr"></div>' +
+      P("跨部门查询", "xs") + alt("全程追踪","trace") + alt("财务台账","finance") +
+      alt("创作中心", "author") +
+      alt("读者书架", "shelf") +
+      (local
+        ? ""
+        : linkTo("飞书连接", "/studio#feishu") +
+          linkTo("长篇阅读", "/reader")) +
+      alt("重置案例", "resetZX");
+    document
+      .querySelectorAll("[data-nav]")
+      .forEach((x) => x.classList.toggle("on", x.dataset.nav === view));
+    $("spec").innerHTML = side();
+    $("spec").scrollTop=0;
+    $("stepHint").innerHTML=view==="s-home"&&!data.order.approved?"":mobileHint();
+    const pages = {
+      "s-home": homeScreen,
+      "s-story": () =>
+        card(
+          H("旧图书馆的最后一封信") +
+            P(renderScene("N01"), "text") +
+            P("选项互斥。开柜须有钥匙，转交校友会须查明收信人。") +
+            B("试读 " + s.tag, "read") +
+            alt("查看委托", "s-delivery"),
+          "feature",
+        ),
+      "s-reader": reading,
+      "s-ending": endings,
+      "s-delivery": delivery,
+      "s-nodes": nodes,
+      "s-accept": acceptance,
+      "s-engine": engine,
+      "s-feedback": feedback,
+      "s-author": author,
+      "s-admin": admin,
+      "s-cockpit": cockpit,
+    };
+    $("device").innerHTML = pages[view]();
+    $("device").scrollTop = 0;
+    $("tabs").innerHTML = [
+      ["s-home", "home", "阅读"],
+      ["s-author", "feather", "创作"],
+      ["s-engine", "ai", "引擎"],
+      ["s-delivery", "board", "交付"],
+      ["s-admin", "shield", "监管"],
+    ]
+      .map(
+        ([k, icon, t]) =>
+          '<div class="tab ' +
+          (view === k ? "on " : "") +
+          (icon === "ai" ? "center" : "") +
+          '" data-job="' +
+          k +
+          '"><span class="' +
+          (icon === "ai" ? "orb" : "") +
+          '"><svg><use href="#i-' +
+          icon +
+          '"/></svg></span><span>' +
+          t +
+          "</span></div>",
+      )
+      .join("");
+  }
+  function csv() {
+    const rows = [
+      ["项目", "版本", "记录", "节点或路线", "状态", "说明"],
+      ...data.feedback.map((f) => [
+        "ZX-01",
+        f.source,
+        f.id,
+        f.node,
+        f.state,
+        f.body,
+      ]),
+      ...data.results.map((r) => [
+        "ZX-01",
+        data.s.tag,
+        "复测",
+        r.id,
+        r.ok ? "通过" : "未通过",
+        routePath(r),
+      ]),
+      ...data.events.map((e) => ["ZX-01", e.tag, "交接", e.stamp, e.actor||"项目组", e.body]),
+    ];
+    const a = document.createElement("a");
+    a.download = "ZX-01_协作记录.csv";
+    a.href = URL.createObjectURL(
+      new Blob(
+        [
+          "\ufeff" +
+            rows
+              .map((r) =>
+                r
+                  .map(
+                    (v) =>
+                      '"' +
+                      String(v)
+                        .replace(/^([\s]*[=+@-])/, "'$1")
+                        .replaceAll('"', '""') +
+                      '"',
+                  )
+                  .join(","),
+              )
+              .join("\r\n"),
+        ],
+        { type: "text/csv;charset=utf-8" },
+      ),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+  async function job(name) {
+    const [op, id] = name.split(":"),
+      { s, order: o } = data,
+      f = getF();
+    switch (op) {
+      case "sync":
+        await sync();
+        return toast("进度已刷新");
+      case "exit":
+        return handle("logout", "");
+      case "track":
+        track=id;
+        sessionStorage.setItem("zexu.track",track);
+        $("spec").innerHTML=side();
+        return;
+      case "progress":
+        $("spec").scrollIntoView({ behavior: "smooth" });
+        $("spec").animate(
+          [
+            { outline: "3px solid #3868d8" },
+            { outline: "3px solid transparent" },
+          ],
+          { duration: 1000 },
+        );
+        return;
+      case "brief":
+        return update({ op }, "s-author");
+      case "handoff":
+        return update(
+          { op },
+          trial?.error && trial.ver === s.tag ? "s-ending" : "s-home",
+        );
+      case "read":
+        return read([]);
+      case "pick":
+        need(trial.ver === s.tag, "版本已更新，请重新试读");
+        return read([...trial.steps, id]);
+      case "history":
+        trial = historyList[+id];
+        remember();
+        return draw();
+      case "report": {
+        const r = trial?.ended ? trial : historyList[0];
+        need(r.error && r.ver === s.tag, "请试读当前版本");
+        need(o.draft, "请先交稿");
+        return update({ op: "fault", choices: r.steps }, "s-feedback");
+      }
+      case "assign":
+        return update(
+          { op: "move", id: f.id, state: "处理中", owner: "M02" },
+          "s-nodes",
+        );
+      case "fix": {
+        const scene = $("scene").value.trim();
+        need(scene, "请填写正文");
+        const edges =
+          $("rule").value === "fixed"
+            ? [
+                ["E01", "有钥匙"],
+                ["E02", "无钥匙且知收信人"],
+              ]
+            : data.graph.N04.edges;
+        need($("rule").value === "fixed", "仍然只有开柜出口，请按状态分流");
+        return update(
+          {
+            op: "version",
+            node: "N04",
+            body: { ...data.graph.N04, scene, edges },
+            note: "核对柜前条件",
+            fixes: [f.id],
+          },
+          "s-accept",
+        );
+      }
+      case "run":
+        return update({ op, which: id }, "s-accept");
+      case "close":
+        return update(
+          {
+            op: "move",
+            id: f.id,
+            state: "已关闭",
+            reviewer: "M03",
+            remark: "借钥匙归柜，查卡转交校友会，两路已核对。",
+          },
+          "s-accept",
+        );
+      case "early":
+        return update({ op: "sign", note: "检查交付条件" }, "s-accept");
+      case "sign": {
+        const note = $("signNote").value.trim();
+        need(note, "请填写审核意见");
+        return update({ op, note }, "s-delivery");
+      }
+      case "check":
+        return update({ op: "check_delivery", route: id }, "s-delivery");
+      case "accept": {
+        const note = $("receiptNote").value.trim();
+        need(note, "请填写回执");
+        return update({ op, note }, "s-cockpit");
+      }
+      case "invoiceZX":
+      case "payZX":
+        if(op==="payZX" && !confirm("模拟收到校友会委托款 "+money(o.total)+"？确认后将冲减应收并计入机构实收。")) return;
+        return update({op},"s-cockpit");
+      case "csv":
+        return csv();
+      case "resetZX":
+        if (
+          confirm(
+            "恢复图书馆 V1.0？将清除本库 ZX-01 的修改、试读、签收和收款记录。已建立的读者版与独立投稿会保留。",
+          )
+        )
+          return update({ op: "reset" }, "s-home");
+        return;
+      default:
+        show(name);
+    }
+  }
+  $("portal").addEventListener("click", async (ev) => {
+    const el = ev.target.closest("[data-nav],[data-job]");
+    if (!el || busy) return;
+    busy = true;
+    try {
+      await job(el.dataset.nav || el.dataset.job);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      busy = false;
+    }
+  });
+  function archive() {
+    const {order:o,s}=data;
+    if(!o.approved) return null;
+    return {...o,title:s.title,tag:s.tag,rev:s.rev,price:o.total,score:s.score,
+      events:data.events,scenes:Object.fromEntries(Object.keys(data.scenes).map(n=>[n,renderScene(n)]))};
+  }
+  return { draw, sync, archive };
+})();
+window.storyHub.sync().catch((e) => toast(e.message));
 </script>
-</body>
+  </body>
 </html>
