@@ -4028,6 +4028,11 @@ if (location.search === "?work=1") {
 }
 refresh()
   .then(async () => {
+    if (location.hash === '#author') {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => goto(10), {once:true});
+      else goto(10);
+      return;
+    }
     if(location.hash==='#submit'){
       const raw=sessionStorage.getItem('zexu.public.pending');history.replaceState(null,'','studio.html');
       goto(8);if(raw){const result=await request({op:'capture',body:JSON.parse(raw)});sessionStorage.removeItem('zexu.public.pending');await refresh();await openReading(result.id)}return;
